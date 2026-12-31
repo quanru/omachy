@@ -1,0 +1,4 @@
+interface:
+  display_name: "Omachy"
+  short_description: "Maintain Omarchy shortcuts and desktop settings"
+  default_prompt: "Use $omachy to diagnose my Omarchy configuration and explain any conflicts or drift."

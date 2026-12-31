@@ -3,7 +3,7 @@
   "id": "macdesk.switcher",
   "name": "Switcher",
   "version": "1.0.0",
-  "author": "Omarchy Setup",
+  "author": "Omachy",
   "description": "Desktop switcher",
   "kinds": [
     "menu"

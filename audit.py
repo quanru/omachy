@@ -73,7 +73,7 @@ def audit(bundle=None):
     from diagnostics import doctor
     live = doctor()
     errors = check_catalog()
-    archive = inspect_bundle(bundle or ROOT / "dist/Omarchy-Keys.sh")
+    archive = inspect_bundle(bundle or ROOT / "dist/Omachy.sh")
     git = None
     if (ROOT / ".git").exists():
         files = inventory() + ["maintain", "tests"]

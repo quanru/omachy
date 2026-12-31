@@ -156,7 +156,7 @@ ShellRoot {
     }
     Window {
         id: win
-        title: "Omarchy Setup"
+        title: "Omachy"
         visible: true
         width: 970; height: 700
         minimumWidth: 820; minimumHeight: 600
@@ -186,8 +186,8 @@ ShellRoot {
                         Txt { anchors.centerIn: parent; text: "⌘"; font.pixelSize: 25; color:root.light?"white":"#141622" }
                     }
                     Column {
-                        Txt { text:"Omarchy"; font.pixelSize:18; font.bold:true }
-                        Txt { text:"Omarchy Setup"; color:root.muted; font.pixelSize:12 }
+                        Txt { text:"Omachy"; font.pixelSize:18; font.bold:true }
+                        Txt { text:root.t("Desktop settings","桌面设置"); color:root.muted; font.pixelSize:12 }
                     }
                 }
                 Repeater {

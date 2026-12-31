@@ -376,7 +376,7 @@ class MaintenanceChecks(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
             pack.build(folder)
-            installer = folder / "Omarchy-Keys.sh"
+            installer = folder / "Omachy.sh"
             self.assertEqual(inspect_bundle(installer), [])
             original = installer.read_bytes()
             installer.write_bytes(original[:-100])
@@ -398,7 +398,7 @@ class MaintenanceChecks(unittest.TestCase):
                 (checkout / name).write_text("sample-local-data")
             with patch.object(pack, "ROOT", checkout):
                 pack.build(folder)
-                script = (folder / "Omarchy-Keys.sh").read_bytes()
+                script = (folder / "Omachy.sh").read_bytes()
                 with tarfile.open(fileobj=io.BytesIO(base64.b64decode(script[len(pack.HEADER):]))) as archive:
                     self.assertEqual(set(archive.getnames()), {*pack.SOURCES, "SHA256SUMS"})
                     for item in archive:

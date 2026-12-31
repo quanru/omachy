@@ -155,7 +155,7 @@ def stage(tree, off, prefs=None):
     if hashlib.sha256(data.encode()).hexdigest() == LEGACY:
         data = ""
     elif "macdesk_layout" in data:
-        raise RuntimeError("Local MacDesk overrides changed. Merge bindings.lua first.")
+        raise RuntimeError("Local Omachy overrides changed. Merge bindings.lua first.")
     for path, text, addition in (
         (bindings, data, 'require("hypr.mac-desktop")'),
         (".config/hypr/autostart.lua", existing(".config/hypr/autostart.lua"),
@@ -345,7 +345,7 @@ if __name__ == "__main__":
     parser.add_argument("--bundle", type=Path, help="Installer to inspect with --audit")
     mode.add_argument("--doctor", action="store_true", help="Inspect dependencies, bindings and drift")
     mode.add_argument("--sync", action="store_true", help="Preview portable desktop files for import")
-    mode.add_argument("--ui", action="store_true", help="Open Omarchy Setup")
+    mode.add_argument("--ui", action="store_true", help="Open Omachy")
     mode.add_argument("--settings", action="store_true", help="Read the settings model as JSON")
     mode.add_argument("--configure", metavar="JSON", help="Preview changes, then pass --apply REVIEW")
     parser.add_argument("--base", help="Require the current settings revision")

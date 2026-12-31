@@ -3,7 +3,7 @@
   "id": "macdesk.gestures",
   "name": "Gestures",
   "version": "1.0.0",
-  "author": "Omarchy Setup",
+  "author": "Omachy",
   "description": "Desktop gestures",
   "kinds": [
     "overlay"

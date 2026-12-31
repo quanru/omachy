@@ -12,7 +12,7 @@ local function distance(a, b)
   return x*x + y*y
 end
 
--- MacDesk simplifies the whole stroke before classifying its segments.
+-- Omachy simplifies the whole stroke before classifying its segments.
 -- Iterate rather than recurse inside the compositor. Only cardinal directions
 -- have bindings here: a diagonal must never count as a two-leg turn.
 local sectors = { [0]="R", [2]="D", [4]="L", [6]="U" }
@@ -90,7 +90,7 @@ hl.bind("mouse:273", function()
   timer = timer or hl.timer(sample, {timeout=8, type="repeat"})
   timer:set_enabled(true)
   deadline = hl.timer(finish, {timeout=15000, type="oneshot"})
-end, {description="Start MacDesk mouse gesture"})
+end, {description="Start Omachy mouse gesture"})
 hl.bind("mouse:273", function()
   sample()
   local completed = stroke
@@ -104,4 +104,4 @@ hl.bind("mouse:273", function()
   local pattern = recognize(completed.points)
   local action = actions[prefs[pattern]]
   if action then action() end
-end, {release=true, description="Finish MacDesk mouse gesture"})
+end, {release=true, description="Finish Omachy mouse gesture"})

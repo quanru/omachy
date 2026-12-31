@@ -1,11 +1,11 @@
 ---
-name: omarchy-setup
-description: Install, diagnose, sync or maintain the Omarchy Setup desktop configuration. Use for its shortcuts, Vim navigation, window layouts, hot corners, switcher, OCR and gestures.
+name: omachy
+description: Install, diagnose, sync or maintain Omachy for Omarchy. Use for its shortcuts, Vim navigation, window layouts, hot corners, switcher, OCR and gestures.
 ---
 
-# Omarchy Setup
+# Omachy
 
-Find the checkout containing this skill under `skills/omarchy-setup` (resolve symlinks first), or use the user's checkout. Read AGENTS.md there.
+Find the checkout containing this skill under `skills/omachy` (resolve symlinks first), or use the user's checkout. Read AGENTS.md there.
 
 ## Personal Pinyin data
 

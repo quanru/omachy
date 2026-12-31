@@ -5,6 +5,7 @@ payload/
 
 dist/
 Omarchy-Keys.sh
+Omachy.sh
 .env*
 
 # Local input data

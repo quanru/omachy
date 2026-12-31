@@ -1,4 +1,0 @@
-interface:
-  display_name: "Omarchy Setup"
-  short_description: "Maintain Omarchy shortcuts and desktop settings"
-  default_prompt: "Use $omarchy-setup to diagnose my Omarchy configuration and explain any conflicts or drift."

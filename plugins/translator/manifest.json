@@ -3,7 +3,7 @@
   "id": "macdesk.translator",
   "name": "Translator",
   "version": "1.0.0",
-  "author": "Omarchy Setup",
+  "author": "Omachy",
   "description": "Desktop translator",
   "kinds": [
     "overlay"

@@ -95,7 +95,7 @@ if enabled("keyboard") then
 end
 
 if enabled("layout") then
-  -- MacDesk window layouts from the Mac. Option + Command maps to Alt + Super.
+  -- Omachy window layouts from the Mac. Option + Command maps to Alt + Super.
   -- Delegate live xdg-decoration negotiation to Omarchy's titlebar plugin.
   -- XWayland has no xdg-decoration request. Keep the normal fallback there.
   local function wechat_frame(w)
@@ -221,11 +221,11 @@ if enabled("layout") then
 
   require("hypr.window-memory")(saved_layouts, macdesk_layout)
 
-  bind("SUPER + ALT + L", "MacDesk: Left half", function() macdesk_layout("left")() end)
-  bind("SUPER + ALT + R", "MacDesk: Right half", function() macdesk_layout("right")() end)
-  bind("SUPER + ALT + C", "MacDesk: Center", function() macdesk_layout("center")() end)
-  bind("ALT + SUPER + M", "MacDesk: Maximize or restore", function() macdesk_layout("maximize")() end)
-  bind("ALT + SUPER + SHIFT + M", "MacDesk: Restore original layout", function() macdesk_layout("restore")() end)
+  bind("SUPER + ALT + L", "Omachy: Left half", function() macdesk_layout("left")() end)
+  bind("SUPER + ALT + R", "Omachy: Right half", function() macdesk_layout("right")() end)
+  bind("SUPER + ALT + C", "Omachy: Center", function() macdesk_layout("center")() end)
+  bind("ALT + SUPER + M", "Omachy: Maximize or restore", function() macdesk_layout("maximize")() end)
+  bind("ALT + SUPER + SHIFT + M", "Omachy: Restore original layout", function() macdesk_layout("restore")() end)
 
   -- Native decorations and client-side titlebars request the compositor's maximized state.
 

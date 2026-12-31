@@ -11,8 +11,9 @@ import tempfile
 
 from install import ROOT, digest
 
-SOURCES = """README.md README.zh-CN.md recovery.py AGENTS.md features.yaml audit.py preferences.py ui/Labels.js ui/shell.qml modules.py lifecycle.py diagnostics.py sync_config.py
-skills/omarchy-setup/SKILL.md skills/omarchy-setup/agents/openai.yaml
+SOURCES = """README.md README.zh-CN.md docs/guide.md docs/guide.zh-CN.md docs/omachy.svg
+recovery.py AGENTS.md features.yaml audit.py preferences.py ui/Labels.js ui/shell.qml modules.py lifecycle.py diagnostics.py sync_config.py
+skills/omachy/SKILL.md skills/omachy/agents/openai.yaml
 setup install.py desktop.py pack.py bootstrap.lua settings.lua
 readline.bash
 bin/omarchy-style bin/omarchy-wechat bin/omarchy-ime-switch bin/fcitx-editkeys bin/selected-text-translate bin/macdesk-new-file bin/omarchy-quit-app bin/neo-toggle-tabs icons/macdesk-omarchy-setup.svg
@@ -156,7 +157,7 @@ def clean_metadata(member):
 def build(out):
     out.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=out) as tmp:
-        base = Path(tmp) / "omarchy-keys"
+        base = Path(tmp) / "omachy"
         for name in SOURCES:
             dest = base / name
             dest.parent.mkdir(parents=True, exist_ok=True)
@@ -176,7 +177,7 @@ def build(out):
         with tarfile.open(fileobj=payload, mode="w") as archive:
             for item in [sums, *items]:
                 archive.add(item, arcname=str(item.relative_to(base)), filter=clean_metadata)
-        script = Path(tmp) / "Omarchy-Keys.sh"
+        script = Path(tmp) / "Omachy.sh"
         script.write_bytes(HEADER + base64.encodebytes(gzip.compress(payload.getvalue(), mtime=0)))
         script.chmod(0o755)
         script.replace(out / script.name)

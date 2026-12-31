@@ -222,18 +222,24 @@ def stage_launcher(root, existing, write):
         raise ValueError("Move the checkout to a simple path to register the settings panel")
     write(".local/share/applications/macdesk-omarchy-setup.desktop", f"""[Desktop Entry]
 Type=Application
-Name=Omarchy Setup
+Name=Omachy
 Comment=Configure shortcuts, hot corners and gestures
 Comment[zh_CN]=设置快捷键、触发角与鼠标手势
 Exec="{command}" --ui
 Icon=macdesk-omarchy-setup
 Terminal=false
 Categories=Settings;DesktopSettings;
-Keywords=Omarchy;Omarchy Setup;Shortcuts;Gestures;
+Keywords=Omarchy;Setup;Shortcuts;Gestures;
 """)
     menu = ".config/omarchy/extensions/omarchy-menu.jsonc"
     text = existing(menu, "{}\n")
+    # Only migrate the exact entry we used to generate. Leave custom JSONC intact.
+    entry = ('"setup.macdesk": {"icon":"","label":"Omachy",'
+             '"action":"gtk-launch macdesk-omarchy-setup"}')
     if '"setup.macdesk"' in text:
+        old = entry.replace('"Omachy"', '"Omarchy Setup"')
+        if old in text:
+            write(menu, text.replace(old, entry, 1))
         return
     start = re.match(r'\s*\{', text)
     if not start or not text.rstrip().endswith("}"):
@@ -241,9 +247,7 @@ Keywords=Omarchy;Omarchy Setup;Shortcuts;Gestures;
         return
     body = text[start.end():text.rfind("}")]
     rest = re.sub(r'//[^\n]*|/\*.*?\*/', '', body, flags=re.S).strip()
-    entry = ('\n  "setup.macdesk": {"icon":"","label":"Omarchy Setup",'
-             '"action":"gtk-launch macdesk-omarchy-setup"}')
-    write(menu, text[:start.end()] + entry + ("," if rest else "") + "\n" + text[start.end():])
+    write(menu, text[:start.end()] + "\n  " + entry + ("," if rest else "") + "\n" + text[start.end():])
 
 
 def register_dock(settings):

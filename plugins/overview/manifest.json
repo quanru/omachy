@@ -3,7 +3,7 @@
   "id": "macdesk.overview",
   "name": "Overview",
   "version": "1.0.0",
-  "author": "Omarchy Setup",
+  "author": "Omachy",
   "description": "Desktop overview",
   "kinds": [
     "menu",

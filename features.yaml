@@ -153,7 +153,7 @@
         "bin/omarchy-wechat"
       ],
       "requires": [],
-      "verify": "Use Alt+W with WeChat in the tray and minimized. Check Super+Space opens a compact bar with three shortcuts. Check the centered Kubai back chevron in Apps and both dashboard icons in Super+Tab. Verify Down and Enter browse without activation, typing expands results at a fixed top and Escape clears then closes. Check search on light and dark backgrounds with no hard outline, quick Super+Tab releases at 185 ms without a flash and one panel when held for 470 ms. Check the MacDesk icon strip, centered badges and long-list scrolling. Cycle apps, jump by initial and cancel with Space or Escape while holding Super."
+      "verify": "Use Alt+W with WeChat in the tray and minimized. Check Super+Space opens a compact bar with three shortcuts. Check the centered Kubai back chevron in Apps and app icons in Super+Tab. Verify Down and Enter browse without activation, typing expands results at a fixed top and Escape clears then closes. Check search on light and dark backgrounds with no hard outline, quick Super+Tab releases at 185 ms without a flash and one panel when held for 470 ms. Check the Omachy icon strip, centered badges and long-list scrolling. Cycle apps, jump by initial and cancel with Space or Escape while holding Super."
     },
     "hot-corners": {
       "shortcuts": [],

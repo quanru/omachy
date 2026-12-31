@@ -8,6 +8,39 @@ import install
 import recovery
 
 
+class SettingsLauncher(unittest.TestCase):
+    menu = ".config/omarchy/extensions/omarchy-menu.jsonc"
+    launcher = ".local/share/applications/macdesk-omarchy-setup.desktop"
+
+    def stage(self, files):
+        from desktop import stage_launcher
+        with tempfile.TemporaryDirectory() as checkout:
+            root = Path(checkout)
+            (root / ".git").mkdir()
+            stage_launcher(root, files.get, files.__setitem__)
+            self.assertIn(f'Exec="{root}/setup" --ui', files[self.launcher])
+            self.assertIn("Name=Omachy\n", files[self.launcher])
+
+    def test_install_and_migrate_once(self):
+        files = {self.menu: '{"other": {"label": "Omarchy Setup"}}'}
+        self.stage(files)
+        expected = files[self.menu]
+        item = json.loads(expected)["setup.macdesk"]
+        self.assertEqual(item["label"], "Omachy")
+        self.assertEqual(item["action"], "gtk-launch macdesk-omarchy-setup")
+        self.assertIn('"other": {"label": "Omarchy Setup"}', expected)
+        files[self.menu] = expected.replace('"Omachy"', '"Omarchy Setup"')
+        for _ in range(2):
+            self.stage(files)
+            self.assertEqual(files[self.menu], expected)
+
+    def test_keep_custom_jsonc(self):
+        menu = '{// My launcher\n"setup.macdesk": {"label":"Settings","action":"custom"}}'
+        files = {self.menu: menu}
+        self.stage(files)
+        self.assertEqual(files[self.menu], menu)
+
+
 class Recovery(unittest.TestCase):
     def test_weather_profile_and_stock_restore(self):
         import desktop
