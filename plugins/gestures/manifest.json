@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "macdesk.gestures",
+  "name": "Gestures",
+  "version": "1.0.0",
+  "author": "Omarchy Setup",
+  "description": "Desktop gestures",
+  "kinds": [
+    "overlay"
+  ],
+  "entryPoints": {
+    "overlay": "Gestures.qml"
+  },
+  "keepLoaded": true
+}

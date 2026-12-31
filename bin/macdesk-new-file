@@ -1,0 +1,76 @@
+#!/usr/bin/python3
+from pathlib import Path
+import subprocess
+import shutil
+
+import locale
+import json
+import tempfile
+import time
+
+
+def localized(english, chinese):
+    config = Path.home()/".config/omarchy/language"
+    if config.is_file():
+        return chinese if config.read_text().strip().startswith("zh") else english
+    try:
+        language = locale.setlocale(locale.LC_MESSAGES, "")
+    except locale.Error:
+        return english
+    return chinese if language.lower().startswith("zh") else english
+
+
+def choose(*args):
+    result = subprocess.run(args, capture_output=True, text=True)
+    if result.returncode or not result.stdout.strip():
+        raise SystemExit
+    return result.stdout.rstrip("\n")
+
+def prompt(mode, title, *options):
+    # Use the standard selection/done file protocol with the suite launcher.
+    shell = ["omarchy-shell", "shell"]
+    ready = subprocess.run(shell + ["call", "macdesk.launcher", "ping", "{}"],
+                           capture_output=True, text=True, timeout=4)
+    if ready.returncode or ready.stdout.strip() != "ok":
+        return choose("omarchy-menu-" + mode, title, *options)
+    with tempfile.TemporaryDirectory() as folder:
+        selection, done = Path(folder)/"selection", Path(folder)/"done"
+        data = dict(mode=mode, prompt=title, options=options,
+                    selectionFile=str(selection), doneFile=str(done))
+        subprocess.run(shell + ["summon", "macdesk.launcher", json.dumps(data)],
+                       check=True, timeout=5, stdout=subprocess.DEVNULL)
+        deadline = time.monotonic() + 300
+        while not done.exists() and time.monotonic() < deadline:
+            time.sleep(.05)
+        if not done.exists() or not selection.exists():
+            raise SystemExit
+        value = selection.read_text().rstrip("\n")
+        if not value.strip():
+            raise SystemExit
+        return value
+
+
+templates = Path(choose("xdg-user-dir", "TEMPLATES"))
+choices = {localized("Plain text (.txt)", "纯文本 (.txt)"): ".txt", "Markdown (.md)": ".md"}
+files = {}
+if templates.is_dir() and templates != Path.home():
+    files = {localized("Template \u00b7 ", "模板 · ") + p.name: p for p in templates.iterdir() if p.is_file()}
+selection = prompt("select", localized("Choose a file template", "选择新文件模板"), *choices, *files)
+folder = Path(choose("omarchy-file-select", "--directory", "--title", localized("Choose a destination", "选择新文件的位置")))
+name = prompt("input", localized("File name", "新文件名"))
+if Path(name).name != name or name in (".", ".."):
+    raise SystemExit
+template = files.get(selection)
+if selection not in choices and template is None:
+    raise SystemExit
+if not Path(name).suffix:
+    name += template.suffix if template else choices[selection]
+try:
+    with (folder / name).open("xb") as output:
+        if template:
+            with template.open("rb") as src:
+                shutil.copyfileobj(src, output)
+except OSError as error:
+    subprocess.run(["notify-send", localized("Could not create file", "创建文件失败"), error.strerror])
+else:
+    subprocess.run(["notify-send", localized("File created", "文件已创建"), str(folder / name)])

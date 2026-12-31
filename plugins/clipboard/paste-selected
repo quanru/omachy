@@ -1,0 +1,16 @@
+#!/bin/bash
+set -eu
+target=$(hyprctl activewindow -j | jq -er .address)
+case "$1" in
+  text) omarchy-clipboard-paste-text --copy-only --history-index "$2" ;;
+  image) omarchy-clipboard-paste-file --copy-only "$2" "$3" ;;
+  *) exit 1 ;;
+esac
+for ((i=0; i<60; i++)); do
+  if ! hyprctl layers -j | jq -e '..|objects|select(.namespace?=="omarchy-clipboard")' >/dev/null; then
+    sleep 0.06
+    [[ $(hyprctl activewindow -j | jq -r .address) == "$target" ]] && hyprctl dispatch 'o.universal_paste'
+    exit
+  fi
+  sleep 0.025
+done

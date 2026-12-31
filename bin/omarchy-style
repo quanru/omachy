@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+dir=${XDG_CONFIG_HOME:-"$HOME/.config"}/omarchy-setup
+file=$dir/desktop-style
+mkdir -p "$dir"
+exec 9>"$dir/.style-lock"
+flock 9
+style=macos
+if [[ -f $file ]]; then
+  style=$(<"$file")
+  case "$style" in macos|omarchy) ;; *) echo "Invalid desktop-style" >&2; exit 1;; esac
+fi
+case ${1:-toggle} in
+  status) echo "$style"; exit 0;;
+  init) ;;
+  toggle) if [[ $style == macos ]]; then style=omarchy; else style=macos; fi;;
+  macos|omarchy) style=$1;;
+  *) echo "Usage: omarchy-style [toggle|macos|omarchy|status]" >&2; exit 2;;
+esac
+if [[ ! -f $file || $(<"$file") != "$style" ]]; then
+  tmp=$(mktemp "$dir/.style.XXXXXX")
+  trap 'rm -f "$tmp"' EXIT
+  printf '%s\n' "$style" >"$tmp"
+  mv -T "$tmp" "$file"
+fi
+echo "$style"

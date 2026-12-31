@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "macdesk.translator",
+  "name": "Translator",
+  "version": "1.0.0",
+  "author": "Omarchy Setup",
+  "description": "Desktop translator",
+  "kinds": [
+    "overlay"
+  ],
+  "entryPoints": {
+    "overlay": "Translator.qml"
+  },
+  "keepLoaded": true
+}

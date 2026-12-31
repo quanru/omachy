@@ -1,0 +1,13 @@
+#!/bin/bash
+set -eu
+monitor=$1
+percent=$2
+[[ $percent =~ ^[0-9]{1,3}$ && $percent -ge 1 && $percent -le 100 ]]
+case "$monitor" in
+  eDP-*|LVDS-*|DSI-*) exec omarchy-brightness-display --no-osd --monitor "$monitor" "$percent%" ;;
+esac
+bus=$(ddcutil detect --terse 2>/dev/null | awk -v m="$monitor" '/I2C bus:/ {bus=$NF; sub(/^.*i2c-/,"",bus)} /DRM connector:/ {c=$NF; sub(/^card[0-9]+-/,"",c); if(c==m) print bus}')
+if [[ ! $bus =~ ^[0-9]+$ ]]; then exec omarchy-brightness-display --no-osd --monitor "$monitor" "$percent%"; fi
+max=$(ddcutil --bus "$bus" getvcp 10 --terse | awk '$1=="VCP" && $3=="C" {print $5}')
+[[ $max =~ ^[1-9][0-9]*$ ]]
+exec ddcutil --bus "$bus" setvcp 10 "$(( (percent * max + 50) / 100 ))"

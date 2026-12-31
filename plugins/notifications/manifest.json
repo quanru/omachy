@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "macdesk.notifications",
+  "name": "Rounded Notifications",
+  "version": "2.1.0",
+  "author": "Omarchy",
+  "description": "Notification daemon: grouped stacks, inline actions, Do Not Disturb, and history",
+  "kinds": [
+    "service",
+    "bar-widget"
+  ],
+  "keepLoaded": true,
+  "entryPoints": {
+    "service": "Service.qml",
+    "barWidget": "BarWidget.qml"
+  },
+  "omarchy": {
+    "clonedFrom": "omarchy.notifications"
+  },
+  "barWidget": {
+    "displayName": "Notifications",
+    "description": "Notification center and Do Not Disturb",
+    "category": "Info",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}

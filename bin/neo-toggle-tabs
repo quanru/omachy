@@ -1,0 +1,54 @@
+#!/usr/bin/python3
+"""Toggle Neo's vertical tabs only when its toolbar glyph is visible."""
+import json
+import re
+import subprocess
+import sys
+
+# Three horizontal strokes and an inward chevron, mirrored when collapsed.
+# Match contrast rather than colors so dark themes and hover work too.
+def locate(rgb, width, height):
+    gray = rgb[1::3]
+    for y in range(12, height - 11):
+        for x in range(9, width - 16):
+            for step in (1, -1):
+                p = y * width + x + (14 if step < 0 else 0)
+                bg = gray[p - 2 * width]
+                if abs(gray[p] - bg) < 58:
+                    continue
+                def ink(dx, dy):
+                    return abs(gray[p + dx * step + dy * width] - bg) > 48
+                if (all(ink(dx, dy) for dy in (0, 1, 4, 5, 8, 9) for dx in (1, 4, 7))
+                        and all(not ink(dx, dy) for dy in (2, 3, 6, 7) for dx in (1, 5, 8))
+                        and all(ink(dx, dy) for dx, dy in ((13, 1), (11, 4), (11, 5), (13, 8)))
+                        and not ink(13, 4)):
+                    return x + 7, y + 5
+
+
+def main(address):
+    if not re.fullmatch(r'0x[0-9a-fA-F]+', address):
+        return
+    w = json.loads(subprocess.check_output(['hyprctl', 'activewindow', '-j']))
+    if w.get('address') != address or w.get('fullscreen') == 2:
+        return
+    x, y = w['at']
+    # Only sample the top-left toolbar region in memory. Do not save screenshots.
+    ppm = subprocess.check_output(['grim', '-s', '1', '-g', f'{x},{y} 60x64', '-t', 'ppm', '-'], timeout=1)
+    point = locate(ppm[-60*64*3:], 60, 64)
+    if point is None:
+        return
+    dx, dy = point
+    # Revalidate and restore the pointer within the same compositor dispatch.
+    subprocess.run(['hyprctl', 'repl', f"""
+local w, p = hl.get_active_window(), hl.get_cursor_pos()
+if not w or not p or w.address ~= "{address}" or w.at.x ~= {x} or w.at.y ~= {y} then return end
+local send = require("hypr.omackey.lib.send")
+hl.dispatch(hl.dsp.cursor.move({{x={x+dx}, y={y+dy}}}))
+send.button("", "mouse:272", "down")
+send.button("", "mouse:272", "up")
+hl.dispatch(hl.dsp.cursor.move({{x=p.x, y=p.y}}))
+"""], check=True)
+
+
+if __name__ == '__main__':
+    main(sys.argv[1])

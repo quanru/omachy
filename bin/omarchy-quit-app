@@ -1,0 +1,58 @@
+#!/usr/bin/python3
+"""Request a normal exit from the focused application's own tray menu."""
+import json
+import re
+import subprocess
+import sys
+from gi.repository import Gio, GLib
+
+def call(name, path, interface, method, signature=None, *args):
+    return bus.call_sync(name, path, interface, method,
+                         GLib.Variant(signature, args) if signature else None,
+                         None, Gio.DBusCallFlags.NO_AUTO_START, 500, None).unpack()[0]
+
+def prop(name, path, interface, key):
+    return call(name, path, 'org.freedesktop.DBus.Properties', 'Get', '(ss)', interface, key)
+
+def quit_item(pid):
+    watcher = 'org.kde.StatusNotifierWatcher'
+    for item in prop(watcher, '/StatusNotifierWatcher', watcher, 'RegisteredStatusNotifierItems'):
+        name, _, path = item.partition('/')
+        try:
+            owner = call('org.freedesktop.DBus', '/org/freedesktop/DBus', 'org.freedesktop.DBus',
+                         'GetNameOwner', '(s)', name)
+            if call('org.freedesktop.DBus', '/org/freedesktop/DBus', 'org.freedesktop.DBus',
+                    'GetConnectionUnixProcessID', '(s)', owner) != pid:
+                continue
+            menu = prop(owner, '/' + path, 'org.kde.StatusNotifierItem', 'Menu')
+            layout = bus.call_sync(owner, menu, 'com.canonical.dbusmenu', 'GetLayout',
+                GLib.Variant('(iias)', (0, 1, ['label', 'enabled', 'visible'])),
+                None, Gio.DBusCallFlags.NO_AUTO_START, 800, None).unpack()[1]
+            for index, attrs, children in reversed(layout[2]):
+                label = attrs.get('label', '').replace('_', '').replace('&', '').strip()
+                if (attrs.get('enabled', True) and attrs.get('visible', True) and not children
+                        and re.fullmatch(r'(?:退出|quit|exit)(?:\s+.+)?', label, re.I)):
+                    return owner, menu, index
+        except GLib.Error:
+            continue
+
+if __name__ == '__main__':
+    pid = int(sys.argv[1])
+    target = None
+    try:
+        bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+        target = quit_item(pid)
+    except GLib.Error:
+        pass
+    if '--check' in sys.argv:
+        print('tray exit' if target else 'window close')
+    elif target:
+        owner, menu, index = target
+        call_args = GLib.Variant('(isvu)', (index, 'clicked', GLib.Variant('i', 0), 0))
+        bus.call_sync(owner, menu, 'com.canonical.dbusmenu', 'Event', call_args, None,
+                      Gio.DBusCallFlags.NO_AUTO_START, 3000, None)
+    else:
+        # Never redirect the request to a newly focused window.
+        for w in json.loads(subprocess.check_output(['hyprctl', 'clients', '-j'])):
+            if w['mapped'] and w['pid'] == pid and w['address'] in sys.argv[2:] and re.fullmatch('0x[0-9a-f]+', w['address']):
+                subprocess.run(['hyprctl','dispatch','hl.dsp.window.close({window="address:' + w['address'] + '"})'])

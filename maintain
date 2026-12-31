@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Verify a candidate before replacing the local offline installer.
+set -euo pipefail
+cd -- "$(dirname -- "$0")"
+[[ -d tests ]] || { echo "Use a source checkout." >&2; exit 1; }
+./setup --check
+./setup --rehearse
+python3 -B -m unittest discover -s tests
+mkdir -p dist
+candidate=$(mktemp -d dist/.verify.XXXXXXXX)
+trap 'rm -rf -- "$candidate"' EXIT
+python3 -B pack.py "$candidate"
+bash "$candidate/Omarchy-Keys.sh" --rehearse
+python3 -B - "$candidate/Omarchy-Keys.sh" <<'PY'
+from pathlib import Path
+import sys
+from audit import check_catalog, inspect_bundle
+errors = check_catalog() + inspect_bundle(Path(sys.argv[1]))
+if errors:
+    raise SystemExit("\n".join(errors))
+PY
+mv -f -- "$candidate/Omarchy-Keys.sh" dist/Omarchy-Keys.sh
+(cd dist && sha256sum Omarchy-Keys.sh > SHA256SUMS && sha256sum -c SHA256SUMS)
+./setup --audit --json

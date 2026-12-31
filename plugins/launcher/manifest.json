@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "macdesk.launcher",
+  "name": "Command Palette",
+  "version": "1.0.0",
+  "author": "Omarchy",
+  "description": "Quickshell-powered Omarchy command menu",
+  "kinds": [
+    "menu"
+  ],
+  "keepLoaded": true,
+  "entryPoints": {
+    "menu": "Menu.qml"
+  }
+}

@@ -1,0 +1,169 @@
+--- Service.qml
++++ Service.qml
+@@ -11,6 +11,7 @@
+ import Quickshell.Hyprland
+ import Quickshell.Services.Notifications
+ import qs.Commons
++import qs.Commons as Commons
+ 
+ import "Store.js" as Store
+ import "Security.js" as Security
+@@ -59,7 +60,7 @@
+   // Persisted: nothing on screen says the desktop is quiet, so a reload must not lift it.
+   function saveQuiet() { saveSoon("quiet") }
+ 
+-  readonly property int gap: Style.space(6)
++  readonly property int gap: Style.space(10)
+ 
+   // ------------------------------------------------------------- the bar
+   //
+@@ -70,9 +71,9 @@
+   readonly property bool barVertical: barPosition === "left" || barPosition === "right"
+   readonly property int defaultBarSize: barVertical ? Style.bar.sizeVertical : Style.bar.sizeHorizontal
+   function marginsFor(screenName) {
+-    return Delivery.deckMargins(barPosition, Delivery.barThickness(barRef, screenName, defaultBarSize), Style.gapsOut)
+-  }
+-  readonly property int notificationWidth: Style.space(380)
++    return Delivery.deckMargins(barPosition, Delivery.barThickness(barRef, screenName, defaultBarSize), Math.max(Style.gapsOut, Style.space(15)))
++  }
++  readonly property int notificationWidth: Style.space(356)
+   readonly property int maxNotificationWidth: Style.space(560)
+ 
+   // ---------------------------------------------------- fullscreen windows
+@@ -243,7 +244,7 @@
+ 
+   Timer {
+     id: collapseGrace
+-    interval: 120
++    interval: 200
+     onTriggered: {
+       // The keyboard holds the deck open while the pointer passes through.
+       if (service.keyboardMode) return
+@@ -467,8 +468,8 @@
+   // without a bounce. Whatever leaves (a card, an open deck) goes quicker than
+   // it came, since nobody is waiting on it.
+   readonly property var sceneCurve: Style.easeOut
+-  readonly property int arriveDuration: 250
+-  readonly property int leaveDuration: 200
++  readonly property int arriveDuration: 200
++  readonly property int leaveDuration: 155
+   property int sceneDuration: arriveDuration
+   // How far a card drops in from, and rises by on its way out.
+   readonly property real travel: Style.space(24)
+@@ -1268,6 +1269,31 @@
+   // Persisted rows: on screen oldest first, history newest first.
+   property var liveEntries: []
+   property var historyEntries: []
++  property double readThrough: 0
++  readonly property var centerRows: {
++    var seen = new Set()
++    return liveEntries.concat(historyEntries).sort((a, b) => b.ts - a.ts).filter(row => {
++      if (seen.has(row.key)) return false
++      seen.add(row.key)
++      return true
++    })
++  }
++
++  function readCenter() {
++    currentHistory()
++    readThrough = Date.now() / 1000
++    saveQuiet()
++  }
++
++  function clearCenter() {
++    stopKeyboard()
++    clearAll("dismissed", true)
++    // Instant dismissal normally archives the cards on the next event loop.
++    finishLeaving()
++    historyEntries = []
++    saveSoon("history")
++    readCenter()
++  }
+   property var unsaved: ({})
+ 
+   function storePut(row) {
+@@ -1339,7 +1365,7 @@
+     }
+     if (unsaved.quiet && quietLoaded) {
+       delete unsaved.quiet
+-      quietFile.setText(Store.serialiseQuiet({ dnd: doNotDisturb }))
++      quietFile.setText(JSON.stringify({ dnd: doNotDisturb, readThrough: readThrough }) + "\n")
+     }
+   }
+ 
+@@ -1363,7 +1389,9 @@
+ 
+   function loadQuiet(text) {
+     if (quietLoaded) return
+-    applyQuiet(Store.parseQuiet(text))
++    var quiet = Store.parseQuiet(text)
++    if (quiet && !readThrough) readThrough = Math.min(Date.now() / 1000, Number(JSON.parse(text).readThrough) || 0)
++    applyQuiet(quiet)
+   }
+ 
+   function applyQuiet(read) {
+@@ -1621,7 +1649,10 @@
+       anchors { top: true; bottom: true; right: true }
+       implicitWidth: clipper.width + Style.space(10)
+ 
+-      mask: Region { item: surface.showingNotifications ? deck : null }
++      mask: Region {
++        item: surface.showingNotifications ? deck : null
++        Region { item: surface.showingNotifications && clearButton.visible ? clearButton : null }
++      }
+ 
+       Item {
+         focus: surface.takesKeyboard
+@@ -1635,15 +1666,37 @@
+         visible: surface.showingNotifications
+         anchors.right: parent.right
+         anchors.top: parent.top
+-        anchors.topMargin: surface.margins.top
++        anchors.topMargin: surface.margins.top - Style.space(8)
+         // Room for the arrival's scale animation, and the gap from the edge.
+         readonly property int motionInset: Style.spacing.sm
+         width: surface.maxCardWidth + motionInset + surface.margins.right
+         height: deck.y + deck.height + motionInset
+         clip: true
+ 
++        Rectangle {
++          id: clearButton
++          visible: toasts.count > 1
++          anchors.right: deck.right
++          y: Style.space(8)
++          width: clearLabel.implicitWidth + Style.space(22)
++          height: Style.space(26)
++          radius: height / 2
++          color: Commons.Color.notifications.background
++          border.color: Qt.alpha(Commons.Color.notifications.text, clearHover.hovered ? 0.40 : 0.12)
++          Text {
++            id: clearLabel
++            anchors.centerIn: parent
++            text: Commons.I18n.language.startsWith("zh") ? "全部清除" : "Clear all"
++            color: Commons.Color.notifications.text
++            font.pixelSize: Style.space(12)
++          }
++          HoverHandler { id: clearHover; cursorShape: Qt.PointingHandCursor }
++          TapHandler { onTapped: { service.stopKeyboard(); service.clearAll("dismissed", true) } }
++        }
++
+         Item {
+           id: deck
++          y: Style.space(8) + (clearButton.visible ? clearButton.height + Style.space(6) : 0)
+           anchors.right: parent.right
+           anchors.rightMargin: surface.margins.right
+           width: service.layout.width
+@@ -1760,7 +1813,12 @@
+               // A hidden output collapses child visibility; its measurements
+               // must not overwrite the visible deck's sizes.
+               onTargetWidthChanged: if (surface.showingNotifications) service.noteSize(model.key, targetWidth, targetHeight)
+-              onTargetHeightChanged: if (surface.showingNotifications) service.noteSize(model.key, targetWidth, targetHeight)
++              // An action row can open during placement. Measure after layout settles.
++              function syncHeight() {
++                if (surface && surface.showingNotifications && model && place && !place.leaving)
++                  service.noteSize(model.key, targetWidth, targetHeight)
++              }
++              onTargetHeightChanged: Qt.callLater(syncHeight)
+               Component.onCompleted: if (surface.showingNotifications) service.noteSize(model.key, targetWidth, targetHeight)
+ 
+               // Re-report this display's clamped size when the deck moves here

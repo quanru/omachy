@@ -1,0 +1,5 @@
+#!/bin/bash
+# The desktop profile uses a solid bar with both light and dark themes.
+if [[ $(omarchy-bar background) != opaque ]]; then
+  omarchy-bar background opaque
+fi

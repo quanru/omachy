@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# WeChat stays in the tray after its main window is closed.
+set -u
+app="$HOME/.local/opt/wechat/WeChat.AppImage"
+if (( $# )); then exec "$app" "$@"; fi
+exec 9>"${XDG_RUNTIME_DIR:?}/omarchy-wechat.lock"
+flock -n 9 || exit 0
+
+window() {
+    hyprctl clients -j | jq -r '[.[] | select(.class=="wechat" and .mapped
+        and ((.hidden|not) or .workspace.name=="special:minimized"))
+        | select((.title=="微信" or .title=="WeChat" or .initialTitle=="微信" or .initialTitle=="WeChat")
+            or .size[0]>=700)]
+        | max_by(.size[0]*.size[1]) | .address // empty'
+}
+focus() {
+    local address=$1
+    [[ $address =~ ^0x[0-9a-fA-F]+$ ]] || return 1
+    hyprctl -q eval "local w=hl.get_window('address:$address')
+        if w and w.class=='wechat' and w.workspace then
+          if w.workspace.name=='special:minimized' then
+            local dest=hl.get_active_workspace()
+            if not dest then return end
+            hl.dispatch(hl.dsp.window.move({window=w,workspace=tostring(dest.id),follow=false}))
+          elseif not w.workspace.special then
+            hl.dispatch(hl.dsp.focus({workspace=tostring(w.workspace.id)}))
+          end
+          hl.dispatch(hl.dsp.focus({window=w}))
+          if w.floating then hl.dispatch(hl.dsp.window.bring_to_top()) end
+        end" || return 1
+    sleep .12
+    hyprctl activewindow -j | jq -e --arg addr "$address" \
+      '.address==$addr and .mapped and (.hidden|not) and .workspace.name!="special:minimized"' >/dev/null
+}
+addr=$(window)
+if [[ -n $addr ]]; then
+    focus "$addr" && exit 0
+    focus "$(window)" && exit 0
+fi
+while read -r name pid process rest; do
+    [[ $process == wechat && $name =~ ^org\.kde\.StatusNotifierItem-([0-9]+)-[0-9]+$ && ${BASH_REMATCH[1]} == "$pid" ]] || continue
+    busctl --user --timeout=3 call "$name" /StatusNotifierItem org.kde.StatusNotifierItem Activate ii 0 0 || continue
+    for _ in {1..20}; do
+        sleep .1
+        focus "$(window)" && exit 0
+    done
+    break
+done < <(busctl --user --no-legend --no-pager list)
+exec "$app" 9>&-

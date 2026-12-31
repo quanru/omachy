@@ -1,0 +1,287 @@
+--- Toast.qml
++++ Toast.qml
+@@ -15,6 +15,7 @@
+ 
+ Item {
+   id: card
++  DesktopLook { id: look }
+ 
+   property var row: ({})
+   property var place: ({ y: 0, scale: 1, opacity: 1, z: 1, front: true, hidden: false })
+@@ -74,7 +75,7 @@
+ 
+   readonly property bool critical: row.urgency === 2
+   readonly property color dimColor: Qt.darker(Commons.Color.notifications.text, 1.4)
+-  readonly property color bodyColor: Qt.darker(Commons.Color.notifications.text, 1.15)
++  readonly property color bodyColor: Qt.alpha(Commons.Color.notifications.text, 0.83)
+   readonly property color accentColor: critical ? Commons.Color.urgent
+                                                : (row.urgency === 0 ? dimColor : Commons.Color.notifications.countdown)
+   readonly property bool hasBody: String(row.body || "").length > 0
+@@ -84,7 +85,7 @@
+   // letter, and a summary that opens with its own glyph already has its mark.
+   readonly property bool anonymous: row.app === "omarchy-action" || row.app === "notify-send"
+   readonly property bool glyphLed: Delivery.summaryStartsWithGlyph(row.summary)
+-  readonly property real contentPaddingY: hasBody ? Style.space(10) : Style.space(7)
++  readonly property real contentPaddingY: look.nativeMode ? Style.space(hasBody ? 10 : 7) : Style.space(hasBody ? 13 : 10)
+   // A card behind the front of a collapsed deck is a shape: the cards are
+   // translucent, so its text would read through the one in front. The text
+   // fades as the deck moves (opening, closing, a card arriving over it or
+@@ -105,7 +106,8 @@
+   // screen. Never in a collapsed stack: every card there is drawn at the front
+   // one's height, so a tall one would hang out of it.
+   readonly property bool bodyOpen: expanded || (hovered && sole)
+-  readonly property int bodyLines: bodyOpen ? 8 : 2
++  readonly property int previewLines: 6
++  readonly property int bodyLines: bodyOpen ? 16 : previewLines
+ 
+   // Every code the body carried; two or more have to say which they copy.
+   readonly property var foundCodes: {
+@@ -175,23 +177,9 @@
+     }
+   }
+ 
+-  // Single-line toasts without action buttons hug their text (within
+-  // [minWidth, maxWidth]); body and button cards keep the standard column.
+-  // At rest, single-line toasts omit the right-side stamp/close slot so left
+-  // and right padding stay even, expanding smoothly on hover for the close mark.
+-  readonly property bool dynamicWidth: !hasBody && allDeeds.length === 0
+-  readonly property bool rightSideReserved: !dynamicWidth || hovered || ageText.length > 0
+-  readonly property real naturalWidth: Math.ceil(
+-    plate.contentLeftInset + plate.contentRightInset
+-    + Style.space(12) * 2
+-    + (thumb.visible ? thumb.width + layout.spacing : 0)
+-    + titleProbe.implicitWidth + 1
+-    + (titleMarks.visible ? titleMarks.width + Style.space(7) : 0)
+-    + (rightSideReserved ? rightSide.width + Style.space(8) : 0)
+-  )
+-  readonly property real targetWidth: dynamicWidth
+-      ? Math.min(maxWidth, Math.max(minWidth, naturalWidth))
+-      : baseWidth
++  // Reserve the close target before hover to keep the pointer over the same card.
++  readonly property bool rightSideReserved: true
++  readonly property real targetWidth: Math.min(baseWidth, maxWidth)
+   property real drawnWidth: targetWidth
+ 
+   width: drawnWidth > 0 ? drawnWidth : targetWidth
+@@ -239,16 +227,28 @@
+   // card is at opacity 0 and costs no drawing; `enabled` refuses the pointer.
+   enabled: !place.hidden && !place.leaving
+ 
+-  // BorderSurface keeps gradients and per-side border widths; content below is
+-  // inset by those exact widths.
++  property real slide: 0
++  transform: Translate { x: card.slide }
++  Behavior on slide {
++    enabled: !surfaceMouse.pressed
++    NumberAnimation { duration: Style.duration(145); easing.type: Easing.OutCubic }
++  }
++  RectangularShadow {
++    anchors.fill: plate
++    radius: plate.radius
++    blur: Style.space(12)
++    offset: Qt.vector2d(0, Style.space(3))
++    color: look.nativeMode ? "transparent" : "#29000000"
++  }
+   BorderSurface {
+     id: plate
+     width: body.width
+     height: body.height
+-    radius: Style.cornerRadius
+-    color: Commons.Color.notifications.background
+-    borderSpec: Border.surfaceSpec("notifications", "border", Commons.Color.notifications.border,
+-                                   Math.max(1, Style.space(2)))
++    radius: look.nativeMode ? look.radius : Style.space(18)
++    antialiasing: true
++    color: look.nativeMode ? Commons.Color.notifications.background : Qt.alpha(Commons.Color.notifications.background, 0.92)
++    border.width: look.nativeMode ? Style.normalBorderWidth : 1
++    border.color: card.critical ? Commons.Color.urgent : look.nativeMode ? Commons.Color.notifications.border : Qt.alpha(Commons.Color.notifications.text, 0.10)
+   }
+ 
+   // The keyboard's card is tinted with the theme's hover fill, buttons and all.
+@@ -256,6 +256,7 @@
+     anchors.fill: plate
+     anchors { leftMargin: plate.borderLeft; rightMargin: plate.borderRight
+               topMargin: plate.borderTop; bottomMargin: plate.borderBottom }
++    radius: plate.radius
+     visible: card.selected
+     color: Style.hoverFillFor(Commons.Color.notifications.text, Commons.Color.accent)
+   }
+@@ -272,11 +273,11 @@
+       // Always measure at targetWidth so cards collapsed behind a wider or
+       // narrower front card keep a stable wrapped height across deck motion.
+       anchors { left: parent.left; top: parent.top
+-                leftMargin: plate.contentLeftInset + Style.space(12)
++                leftMargin: plate.contentLeftInset + Style.space(14)
+                 topMargin: plate.contentTopInset + card.contentPaddingY }
+       width: Math.max(1, card.targetWidth
+-             - plate.contentLeftInset - plate.contentRightInset - Style.space(12) * 2)
+-      spacing: thumb.compact ? Style.space(8) : Style.space(12)
++             - plate.contentLeftInset - plate.contentRightInset - Style.space(14) * 2)
++      spacing: thumb.compact ? Style.space(8) : Style.space(14)
+ 
+       // The sender's image, else the icon resolved for its source, else the
+       // glyph an Omarchy sender asked for, else the first letter of the source.
+@@ -287,11 +288,11 @@
+         readonly property bool lettered: !pictured && !glyphed && !card.anonymous && !card.glyphLed
+         // A one-line toast keeps its glyph at text size beside the line.
+         readonly property bool compact: glyphed && !card.hasBody
+-        readonly property real slot: Style.space(40)
++        readonly property real slot: Style.space(36)
+         width: pictured || lettered ? slot : glyphed ? (compact ? glyphText.implicitWidth : slot) : 0
+         height: width > 0 ? (compact ? glyphText.implicitHeight : slot) : 0
+         visible: width > 0
+-        y: Math.max(0, (card.restingBlock - height) / 2)
++        y: Math.min(Style.space(5), Math.max(0, (card.restingBlock - height) / 2))
+         opacity: card.contentOpacity
+ 
+         function entryIcon(icon) {
+@@ -348,7 +349,7 @@
+         Rectangle {
+           anchors.fill: parent
+           visible: thumb.lettered
+-          radius: Style.cornerRadius
++          radius: Style.space(9)
+           color: Style.normalFillFor(Commons.Color.notifications.text, card.accentColor, Commons.Color.urgent)
+ 
+           Text {
+@@ -390,7 +391,7 @@
+           // A one-colour icon is brightened to a silhouette and tinted with the
+           // theme's text colour, keeping its anti-aliased edge. A photo is
+           // rounded like the card, only when the theme rounds at all.
+-          readonly property bool rounded: thumb.photo && Style.cornerRadius > 0
++          readonly property bool rounded: thumb.photo
+           opacity: thumb.mono ? 0.85 : 1
+           layer.enabled: visible && (thumb.mono || rounded)
+           layer.effect: MultiEffect {
+@@ -407,7 +408,7 @@
+           anchors.fill: parent
+           visible: false
+           layer.enabled: true
+-          radius: Style.cornerRadius
++          radius: Style.space(9)
+           color: "black"
+         }
+       }
+@@ -435,24 +436,12 @@
+                    - (titleMarks.visible ? titleMarks.width + Style.space(7) : 0))
+             text: card.redacted ? I18n.t("notifications.redactedSummary") : String(card.row.summary || "")
+             color: Commons.Color.notifications.text
+-            font.family: "Liberation Sans"
+-            font.pixelSize: Style.font.title
++            font.family: look.nativeMode ? look.family : "Liberation Sans"
++            font.pixelSize: Style.space(14)
+             font.bold: true
+             wrapMode: Text.Wrap
+             maximumLineCount: card.bodyOpen ? 8 : 3
+             elide: Text.ElideRight
+-          }
+-
+-          // Unwrapped measure of the headline so a single-line card can size
+-          // itself to its words without feeding back into title.width. Text
+-          // (not TextMetrics) shapes fallback glyphs like Nerd Font arrows at
+-          // their real advance.
+-          Text {
+-            id: titleProbe
+-            visible: false
+-            textFormat: Text.PlainText
+-            text: title.text
+-            font: title.font
+           }
+ 
+           Row {
+@@ -510,8 +499,13 @@
+                 id: shut
+                 anchors.right: parent.right
+                 anchors.verticalCenter: parent.verticalCenter
+-                implicitWidth: closeMark.implicitWidth + Style.space(6)
+-                implicitHeight: closeMark.implicitHeight
++                implicitWidth: Style.space(20)
++                implicitHeight: Style.space(20)
++                Rectangle {
++                  anchors.fill: parent
++                  radius: width / 2
++                  color: Qt.alpha(Commons.Color.notifications.text, shut.hot ? 0.19 : 0.08)
++                }
+                 enabled: card.hovered
+                 opacity: card.hovered ? 1 : 0
+                 visible: opacity > 0.01
+@@ -524,7 +518,7 @@
+                   textFormat: Text.PlainText
+                   text: "✕"
+                   color: shut.hot ? Commons.Color.notifications.text : card.dimColor
+-                  font.pixelSize: Math.round(Style.font.caption * 1.44)
++                  font.pixelSize: Style.space(12)
+                 }
+ 
+                 MouseArea {
+@@ -540,8 +534,8 @@
+ 
+         FontMetrics {
+           id: metrics
+-          font.family: "Liberation Sans"
+-          font.pixelSize: Style.font.title
++          font.family: look.nativeMode ? look.family : "Liberation Sans"
++          font.pixelSize: Style.space(14)
+         }
+ 
+         // StyledText, not RichText: it covers the tags Markup lets through,
+@@ -550,7 +544,7 @@
+           id: bodyBox
+           width: parent.width
+           // The closed height, read only by the icon so it does not move.
+-          readonly property real restHeight: Math.ceil(Math.max(1, metrics.height) * Math.min(2, lineCount))
++          readonly property real restHeight: Math.ceil(Math.max(1, metrics.height) * Math.min(card.previewLines, lineCount))
+           visible: card.hasBody
+           opacity: card.contentOpacity
+ 
+@@ -558,8 +552,8 @@
+           text: card.redacted ? I18n.t("notifications.redactedBody") : String(card.row.bodyRich || "")
+           color: card.bodyColor
+           linkColor: Commons.Color.notifications.countdown
+-          font.family: "Liberation Sans"
+-          font.pixelSize: Style.font.title
++          font.family: look.nativeMode ? look.family : "Liberation Sans"
++          font.pixelSize: Style.space(14)
+           wrapMode: Text.Wrap
+           maximumLineCount: card.bodyLines
+           elide: Text.ElideRight
+@@ -583,8 +577,8 @@
+       readonly property bool shown: card.allDeeds.length > 0 && (card.expanded ? card.hovered : card.place.front)
+       readonly property int columns: Math.max(1, Math.min(3, card.allDeeds.length))
+       readonly property int rows: Math.ceil(card.allDeeds.length / columns)
+-      readonly property real rule: 1
+-      readonly property color ruleColor: Qt.rgba(card.dimColor.r, card.dimColor.g, card.dimColor.b, 0.35)
++      readonly property real rule: 1 / Screen.devicePixelRatio
++      readonly property color ruleColor: Qt.rgba(card.dimColor.r, card.dimColor.g, card.dimColor.b, 0.19)
+       readonly property real segmentHeight: Style.spacing.controlHeight + Style.space(6)
+       readonly property real barHeight: rows * (rule + segmentHeight)
+       // What the state asks for; the drawn height is whatever slack the
+@@ -640,7 +634,28 @@
+       acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
+       cursorShape: Qt.PointingHandCursor
+ 
++      id: surfaceMouse
++      property real startX
++      property bool moved: false
++      onPressed: mouse => {
++        startX = mapToItem(card.parent, mouse.x, mouse.y).x
++        moved = false
++      }
++      onPositionChanged: mouse => {
++        if (!(pressedButtons & Qt.LeftButton)) return
++        const dx = mapToItem(card.parent, mouse.x, mouse.y).x - startX
++        if (Math.abs(dx) > Style.space(7)) moved = true
++        if (moved) card.slide = Math.max(0, Math.min(dx, card.width))
++      }
++      onCanceled: { moved = false; card.slide = 0 }
++      onReleased: {
++        if (moved && card.slide >= card.width * 0.28) {
++          card.slide = card.width + Style.space(20)
++          card.dismissed()
++        } else card.slide = 0
++      }
+       onClicked: function(mouse) {
++        if (moved) return
+         if (mouse.button === Qt.LeftButton) card.activated()
+         else card.dismissed()
+       }

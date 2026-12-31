@@ -1,0 +1,799 @@
+{
+  "version": 1,
+  "requires": [
+    "g++",
+    "pkg-config",
+    "hyprctl",
+    "fcitx5-remote",
+    "qs",
+    "jq",
+    "patch",
+    "uconv",
+    "systemctl",
+    "pkg:Fcitx5Core",
+    "pkg:glib-2.0",
+    "pkg:gtk4",
+    "python:gi"
+  ],
+  "features": {
+    "vim-navigation": {
+      "shortcuts": [
+        "Ctrl+H",
+        "Ctrl+J",
+        "Ctrl+K",
+        "Ctrl+L"
+      ],
+      "files": [
+        "hypr/mac-edit.lua",
+        "settings.lua"
+      ],
+      "requires": [],
+      "verify": "Hold each chord in a terminal and an editor. Expect repeating left, down, up and right arrows without deletion."
+    },
+    "editing": {
+      "shortcuts": [
+        "Ctrl+A",
+        "Ctrl+E",
+        "Ctrl+B",
+        "Ctrl+F",
+        "Ctrl+P",
+        "Ctrl+N",
+        "Ctrl+D",
+        "Ctrl+W",
+        "Ctrl+U",
+        "Super+BackSpace",
+        "Super+Left",
+        "Super+Right",
+        "Alt+Left",
+        "Alt+Right",
+        "Super+Delete"
+      ],
+      "files": [
+        "hypr/mac-edit.lua",
+        "bin/fcitx-editkeys",
+        "fcitx/editkeys.cpp",
+        "fcitx/editkeys.conf",
+        "fcitx/service.conf"
+      ],
+      "requires": [],
+      "verify": "In a multiline field Ctrl+A/E go to document boundaries and Super+Left/Right stay on the line. Ctrl+W after 'keep a/b.c' leaves 'keep '. Super+BackSpace cancels Pinyin before deleting text. Type ni, tap left Shift and select the first candidate. Verify idle Shift and Ctrl+Space still switch modes."
+    },
+    "keyboard": {
+      "shortcuts": [
+        "Ctrl+Space"
+      ],
+      "files": [
+        "desktop.py",
+        "bin/omarchy-ime-switch",
+        "native/modifier-fix/main.cpp",
+        "native/modifier-fix/build",
+        "fcitx/profile",
+        "fcitx/pinyin.py",
+        "fcitx/wetype.py",
+        "hypr/mac-desktop.lua"
+      ],
+      "requires": [
+        "file:/usr/share/fcitx5/inputmethod/pinyin.conf",
+        "fcitx5-remote",
+        "wtype",
+        "flock",
+        "omarchy-input-method"
+      ],
+      "verify": "In Chinese mode verify a full-width comma after committed English and digits. Caps Lock acts as Ctrl. Use Ctrl+Space in a disposable text field to type abc, switch to Pinyin and commit nihao with Space. After optional ./setup --pinyin --apply, type shi and page forward with period and back with comma."
+    },
+    "bash-history": {
+      "shortcuts": [],
+      "files": [
+        "readline.bash"
+      ],
+      "requires": [
+        "bash"
+      ],
+      "verify": "Move through multiline Bash input. At either boundary the next arrow moves through history."
+    },
+    "mac-shortcuts": {
+      "shortcuts": [
+        "Super+A",
+        "Super+F",
+        "Super+W",
+        "Super+C",
+        "Super+V",
+        "Super+Z",
+        "Super+Alt+bracketleft",
+        "Alt+Tab",
+        "Alt+Shift+Tab"
+      ],
+      "files": [
+        "bootstrap.lua",
+        "settings.lua",
+        "omackey/shortcuts.lua",
+        "bin/omarchy-quit-app",
+        "hypr/mac-desktop.lua",
+        "bin/neo-toggle-tabs"
+      ],
+      "requires": [],
+      "verify": "Check Super+Alt+F in Chromium and toggle the browser sidebar with Super+Alt+[. Check Super+Q invokes the focused app’s own Quit command in the tray. Check select all, find, copy, paste and undo. Super+W uses the global close-tab action. Try a disposable browser tab and a right terminal tab. Super+Shift+W closes a disposable window."
+    },
+    "layout": {
+      "shortcuts": [
+        "Alt+Super+L",
+        "Alt+Super+R",
+        "Alt+Super+C",
+        "Alt+Super+M",
+        "Alt+Super+Shift+M"
+      ],
+      "files": [
+        "hypr/mac-desktop.lua",
+        "hypr/window-memory.lua",
+        "hypr/float-maximize.lua",
+        "desktop.py"
+      ],
+      "requires": [],
+      "verify": "Check that floating WeChat has one native title bar and Folio retains system buttons. Snap left, right and center. Verify only one row of window controls before and after restoring Obsidian. Check a bundled Electron client such as Discord shows a single row after open, reload and restore. Verify a system-frame override restores decoration negotiation and Chromium web apps retain their frame. In a newly mapped Discord window, click the app’s own maximize button twice and check that it fills the work area then restores the exact position and size. Repeat the cycle. In a new floating Obsidian window, double-click the title bar and click its maximize button to restore. Check tiled windows retain their policy. Maximize two windows independently and restore the original geometry. Move and resize a disposable window, close it, reload Hyprland and reopen it. Check position and size, then repeat while maximized."
+    },
+    "switcher": {
+      "shortcuts": [
+        "Alt+W",
+        "Super+Tab",
+        "Super+Shift+Tab",
+        "Super+Space",
+        "Super+Escape"
+      ],
+      "files": [
+        "hypr/app-switcher.lua",
+        "plugins/switcher/Switcher.qml",
+        "plugins/launcher/Menu.qml",
+        "plugins/shared/RoundedAppIcon.qml",
+        "plugins/shared/Glass.js",
+        "plugins/shared/DesktopLook.qml",
+        "bin/omarchy-style",
+        "icons/macdesk-omarchy-setup.svg",
+        "plugins/shared/AuroraIcons.qml",
+        "hypr/switcher-names.py",
+        "bin/omarchy-wechat"
+      ],
+      "requires": [],
+      "verify": "Use Alt+W with WeChat in the tray and minimized. Check Super+Space opens a compact bar with three shortcuts. Check the centered Kubai back chevron in Apps and both dashboard icons in Super+Tab. Verify Down and Enter browse without activation, typing expands results at a fixed top and Escape clears then closes. Check search on light and dark backgrounds with no hard outline, quick Super+Tab releases at 185 ms without a flash and one panel when held for 470 ms. Check the MacDesk icon strip, centered badges and long-list scrolling. Cycle apps, jump by initial and cancel with Space or Escape while holding Super."
+    },
+    "hot-corners": {
+      "shortcuts": [],
+      "files": [
+        "hypr/macdesk-corners.lua",
+        "hooks/95-opaque-bar",
+        "plugins/dock/AppGrid.qml",
+        "plugins/dock/DockWindow.qml",
+        "plugins/overview/Overview.qml",
+        "plugins/overview/Scene.qml",
+        "plugins/overview/DesktopModel.qml",
+        "plugins/overview/WorkspaceBar.qml",
+        "plugins/shared/RoundedAppIcon.qml",
+        "plugins/shared/Glass.js",
+        "plugins/shared/DesktopLook.qml",
+        "bin/omarchy-style",
+        "plugins/shared/AuroraIcons.qml"
+      ],
+      "requires": [
+        "omarchy-shell"
+      ],
+      "verify": "Check that login, system updates and theme changes restore an opaque bar without changing the Dock. Verify that Typeless Status is absent from cards and desktop previews while regular Typeless windows remain selectable. Check the translucent Overview background and sharp previews. Reorder two desktops, close one, check consecutive labels and swipe with three fingers. Check crisp Dock artwork at rest and on hover, smooth Command+Tab panel corners, hover previews, running dots and minimize/restore. Top left opens a floating app panel. Use Ctrl+Space and verify Pinyin candidates and Chinese text input. Verify categories, sorting and vertical scrolling. Search for an installed app and clear the query to restore the list. Top right toggles overview once per entry. Check the 8 px trigger and 16 px reset, then verify two windows with identical titles have separate previews. Check equal preview heights for mixed aspect ratios. With six windows on a 16:9 screen, check that both rows of three are centered over the wallpaper. Check the bar and strip start with four desktops. Add a desktop, reopen the overview, then close an occupied desktop and check its windows moved to a neighbor. Keep at least one desktop. Check that only the active desktop replaces its number with a layout icon. Click the active desktop three times and verify all three layout glyphs. Start a drag off-center and check that the preview follows the grab point, shrinks at the strip and settles without flashing at the source. Drag just one preview onto an empty desktop and back. Verify focus stays on the initial desktop and a drop outside the strip cancels. Verify the desktop strip, hover title and Aurora icons. Drop one of two identically titled windows on +. Check that only the other stays in the grid and the new desktop thumbnail shows the moved window. Bottom right stays idle.",
+      "events": [
+        "top-left",
+        "top-right"
+      ]
+    },
+    "mouse-gestures": {
+      "shortcuts": [],
+      "files": [
+        "hypr/macdesk-gestures.lua",
+        "plugins/gestures/Gestures.qml"
+      ],
+      "requires": [],
+      "verify": "Hold still, then drag 28 logical pixels. On a light background, check for an 8 px pink dot and a rounded 5 px indigo stroke. Verify both disappear on release and keep their color on a second drag. Right-drag left for forward, right for back, up for new tab or down-right to close. Plain clicks still open menus.",
+      "events": [
+        "right-drag-left",
+        "right-drag-right",
+        "right-drag-up",
+        "right-drag-down-right"
+      ]
+    },
+    "ghostty": {
+      "shortcuts": [
+        "Alt+G"
+      ],
+      "files": [
+        "hypr/mac-desktop.lua"
+      ],
+      "requires": [
+        "ghostty"
+      ],
+      "verify": "Launch Ghostty without hiding other windows."
+    },
+    "copy-location": {
+      "shortcuts": [
+        "Ctrl+C"
+      ],
+      "files": [
+        "hypr/mac-desktop.lua"
+      ],
+      "requires": [],
+      "verify": "Copy a selected path in the file manager or the URL in a browser. Check terminal interrupt separately.",
+      "scope": "focused-application"
+    },
+    "clipboard": {
+      "shortcuts": [
+        "Super+Ctrl+C",
+        "Alt+Super+V"
+      ],
+      "files": [
+        "hypr/mac-desktop.lua",
+        "plugins/clipboard/manifest.json",
+        "plugins/clipboard/paste-selected",
+        "plugins/shared/Glass.js",
+        "plugins/shared/DesktopLook.qml",
+        "bin/omarchy-style",
+        "plugins/clipboard/Clipboard.qml"
+      ],
+      "requires": [
+        "wl-copy",
+        "wl-paste",
+        "omarchy-clipboard-paste-text",
+        "omarchy-clipboard-paste-file"
+      ],
+      "verify": "Check Super+P for types and Super+K for actions, including arrows, Enter and Escape. Filter synthetic text, image and file items, check the preview and original history index, then search using Pinyin. Paste a synthetic history item into the original field and test plain text paste."
+    },
+    "calendar": {
+      "shortcuts": [],
+      "files": [
+        "plugins/calendar/manifest.json",
+        "plugins/calendar/Panel.qml.patch",
+        "plugins/calendar/Calendar.js"
+      ],
+      "requires": [
+        "patch"
+      ],
+      "verify": "Open the clock. Check winter solstice on December 22, 2026 and the February 2027 holiday and weekend work markers."
+    },
+    "weather": {
+      "shortcuts": [],
+      "files": [
+        "plugins/weather/manifest.json",
+        "plugins/weather/Panel.qml.patch"
+      ],
+      "requires": [
+        "patch",
+        "omarchy-weather-location"
+      ],
+      "verify": "Open the weather panel, compare the saved places in Celsius and reopen to check the pinned place."
+    },
+    "notifications": {
+      "shortcuts": [],
+      "files": [
+        "hypr/mac-desktop.lua",
+        "plugins/notifications/manifest.json",
+        "plugins/notifications/BarWidget.qml",
+        "plugins/shared/DesktopLook.qml",
+        "plugins/notifications/Toast.qml.patch",
+        "plugins/notifications/Service.qml.patch"
+      ],
+      "requires": [
+        "patch",
+        "omarchy-shell"
+      ],
+      "verify": "Check that even critical notifications leave the bell unbadged. Expand a group and remove one item. Send a six-line transient notification and verify the body without hovering. Check hover expansion, right-click dismissal, short drag snap-back, swipe right to dismiss and unchanged Do Not Disturb state."
+    },
+    "brightness": {
+      "shortcuts": [],
+      "files": [
+        "desktop.py",
+        "monitor/brightness.patch",
+        "monitor/manifest.json",
+        "monitor/set-brightness"
+      ],
+      "requires": [
+        "ddcutil",
+        "omarchy-brightness-display"
+      ],
+      "verify": "Check the panel slider on a DDC/CI monitor and restore the original value."
+    },
+    "capture": {
+      "shortcuts": [
+        "Ctrl+S"
+      ],
+      "files": [
+        "hypr/mac-desktop.lua"
+      ],
+      "requires": [
+        "omarchy-capture-screenshot"
+      ],
+      "verify": "With the default mapping, hold Caps Lock and press S to open screenshot selection, then cancel. Release Caps Lock and type s in a disposable field. Check for exactly one s and no screenshot."
+    },
+    "translation": {
+      "shortcuts": [
+        "Super+Ctrl+T"
+      ],
+      "files": [
+        "plugins/translator/Translator.qml",
+        "bin/selected-text-translate",
+        "hypr/mac-desktop.lua"
+      ],
+      "requires": [
+        "wl-paste",
+        "file:~/.config/omarchy-setup/translation.key"
+      ],
+      "verify": "With no selection, check Super+Ctrl+T opens the translator. Ctrl+Alt alone and Super+Ctrl+Shift+Space should not open the translator or theme menu. Do not submit personal text."
+    },
+    "ocr": {
+      "shortcuts": [
+        "Ctrl+T"
+      ],
+      "files": [
+        "plugins/translator/Translator.qml",
+        "bin/selected-text-translate",
+        "hypr/mac-desktop.lua"
+      ],
+      "requires": [
+        "slurp",
+        "grim",
+        "tesseract",
+        "wl-copy",
+        "file:~/.local/share/ocr-tessdata/eng.traineddata",
+        "file:~/.local/share/ocr-tessdata/chi_sim.traineddata",
+        "file:~/.local/share/ocr-tessdata/chi_tra.traineddata",
+        "notify-send"
+      ],
+      "verify": "Select synthetic text and check local recognition without submitting it."
+    },
+    "ai-chat": {
+      "shortcuts": [
+        "Ctrl+Super+A"
+      ],
+      "files": [
+        "hypr/mac-desktop.lua"
+      ],
+      "requires": [
+        "omarchy-launch-or-focus-webapp"
+      ],
+      "verify": "Check that the chat web app opens."
+    },
+    "new-file": {
+      "shortcuts": [
+        "Super+Alt+N"
+      ],
+      "files": [
+        "hypr/mac-desktop.lua",
+        "bin/macdesk-new-file"
+      ],
+      "requires": [
+        "xdg-user-dir",
+        "omarchy-menu-select",
+        "omarchy-file-select",
+        "omarchy-menu-input",
+        "notify-send"
+      ],
+      "verify": "Search New File in Super+Space. Check Alt+Super+N and cancel. Verify template choice, destination and filename in a disposable folder."
+    },
+    "kvm": {
+      "shortcuts": [
+        "Super+Alt+S"
+      ],
+      "files": [
+        "hypr/mac-desktop.lua"
+      ],
+      "requires": [
+        "lan-mouse-local"
+      ],
+      "verify": "Verify pairing before switching. Confirm rapid double presses switch once."
+    }
+  },
+  "choices": {
+    "hot-corners": {
+      "defaults": {
+        "tl": "apps",
+        "tr": "overview",
+        "bl": "off",
+        "br": "off"
+      },
+      "options": [
+        "off",
+        "apps",
+        "overview"
+      ]
+    },
+    "mouse-gestures": {
+      "defaults": {
+        "L": "forward",
+        "R": "back",
+        "U": "new-tab",
+        "D": "off",
+        "DR": "close-tab",
+        "DL": "off",
+        "UR": "off",
+        "UL": "off"
+      },
+      "options": [
+        "off",
+        "forward",
+        "back",
+        "new-tab",
+        "close-tab",
+        "reload",
+        "next-tab",
+        "previous-tab"
+      ]
+    }
+  },
+  "labels": {
+    "vim-navigation": [
+      "Vim navigation",
+      "Vim 导航"
+    ],
+    "editing": [
+      "Text editing",
+      "文本编辑"
+    ],
+    "keyboard": [
+      "Keyboard & input",
+      "键盘与输入法"
+    ],
+    "bash-history": [
+      "Bash history",
+      "终端历史导航"
+    ],
+    "mac-shortcuts": [
+      "Mac shortcuts",
+      "Mac 常用键"
+    ],
+    "layout": [
+      "Window layout",
+      "窗口布局"
+    ],
+    "switcher": [
+      "App switcher",
+      "应用切换"
+    ],
+    "hot-corners": [
+      "Hot corners",
+      "触发角"
+    ],
+    "mouse-gestures": [
+      "Mouse gestures",
+      "鼠标手势"
+    ],
+    "ghostty": [
+      "Ghostty",
+      "Ghostty"
+    ],
+    "copy-location": [
+      "Copy location",
+      "复制位置"
+    ],
+    "clipboard": [
+      "Clipboard",
+      "剪贴板"
+    ],
+    "calendar": [
+      "Chinese calendar",
+      "中国节假日与节气"
+    ],
+    "weather": [
+      "Weather locations",
+      "天气地点"
+    ],
+    "notifications": [
+      "Notification cards",
+      "通知卡片"
+    ],
+    "brightness": [
+      "Brightness",
+      "亮度控制"
+    ],
+    "capture": [
+      "Screenshot",
+      "截图"
+    ],
+    "translation": [
+      "Translation",
+      "翻译"
+    ],
+    "ocr": [
+      "Screen OCR",
+      "截图识字"
+    ],
+    "ai-chat": [
+      "AI chat",
+      "AI 对话"
+    ],
+    "new-file": [
+      "New file",
+      "新建文件"
+    ],
+    "kvm": [
+      "Lan Mouse",
+      "跨设备切换"
+    ],
+    "tl": [
+      "Top left",
+      "左上角"
+    ],
+    "tr": [
+      "Top right",
+      "右上角"
+    ],
+    "bl": [
+      "Bottom left",
+      "左下角"
+    ],
+    "br": [
+      "Bottom right",
+      "右下角"
+    ],
+    "L": [
+      "←    Left",
+      "←    向左"
+    ],
+    "R": [
+      "→    Right",
+      "→    向右"
+    ],
+    "U": [
+      "↑    Up",
+      "↑    向上"
+    ],
+    "D": [
+      "↓    Down",
+      "↓    向下"
+    ],
+    "DR": [
+      "↓ →    Down, right",
+      "↓ →    下再右"
+    ],
+    "DL": [
+      "↓ ←    Down, left",
+      "↓ ←    下再左"
+    ],
+    "UR": [
+      "↑ →    Up, right",
+      "↑ →    上再右"
+    ],
+    "UL": [
+      "↑ ←    Up, left",
+      "↑ ←    上再左"
+    ],
+    "off": [
+      "Off",
+      "关闭"
+    ],
+    "apps": [
+      "Applications",
+      "应用列表"
+    ],
+    "overview": [
+      "Window overview",
+      "窗口概览"
+    ],
+    "forward": [
+      "Forward",
+      "前进"
+    ],
+    "back": [
+      "Back",
+      "后退"
+    ],
+    "new-tab": [
+      "New tab",
+      "新建标签"
+    ],
+    "close-tab": [
+      "Close tab",
+      "关闭标签"
+    ],
+    "reload": [
+      "Reload",
+      "刷新"
+    ],
+    "next-tab": [
+      "Next tab",
+      "下一个标签"
+    ],
+    "previous-tab": [
+      "Previous tab",
+      "上一个标签"
+    ],
+    "Ctrl+H": [
+      "Move left",
+      "向左"
+    ],
+    "Ctrl+J": [
+      "Move down",
+      "向下"
+    ],
+    "Ctrl+K": [
+      "Move up",
+      "向上"
+    ],
+    "Ctrl+L": [
+      "Move right",
+      "向右"
+    ],
+    "Ctrl+A": [
+      "Document start",
+      "文本开头"
+    ],
+    "Ctrl+E": [
+      "Document end",
+      "文本结尾"
+    ],
+    "Ctrl+B": [
+      "Character left",
+      "左移一个字符"
+    ],
+    "Ctrl+F": [
+      "Character right",
+      "右移一个字符"
+    ],
+    "Ctrl+P": [
+      "Previous line",
+      "上一行"
+    ],
+    "Ctrl+N": [
+      "Next line",
+      "下一行"
+    ],
+    "Ctrl+D": [
+      "Delete forward",
+      "向后删除"
+    ],
+    "Ctrl+W": [
+      "Delete previous word",
+      "回删一个词"
+    ],
+    "Ctrl+U": [
+      "Delete to line start",
+      "删到行首"
+    ],
+    "Super+BackSpace": [
+      "Cancel Pinyin or delete to start",
+      "取消拼音或删到行首"
+    ],
+    "Super+Left": [
+      "Line start",
+      "行首"
+    ],
+    "Super+Right": [
+      "Line end",
+      "行尾"
+    ],
+    "Alt+Left": [
+      "Previous word",
+      "上一个词"
+    ],
+    "Alt+Right": [
+      "Next word",
+      "下一个词"
+    ],
+    "Super+Delete": [
+      "Delete to line end",
+      "删到行尾"
+    ],
+    "Ctrl+Space": [
+      "Switch input method",
+      "切换输入法"
+    ],
+    "Super+A": [
+      "Select all",
+      "全选"
+    ],
+    "Super+F": [
+      "Find",
+      "查找"
+    ],
+    "Super+W": [
+      "Close tab or window",
+      "关闭标签或窗口"
+    ],
+    "Super+C": [
+      "Copy",
+      "复制"
+    ],
+    "Super+V": [
+      "Paste",
+      "粘贴"
+    ],
+    "Super+Z": [
+      "Undo",
+      "撤销"
+    ],
+    "Alt+Super+L": [
+      "Left half",
+      "左半屏"
+    ],
+    "Alt+Super+R": [
+      "Right half",
+      "右半屏"
+    ],
+    "Alt+Super+C": [
+      "Center",
+      "居中"
+    ],
+    "Alt+Super+M": [
+      "Maximize or restore",
+      "最大化或恢复"
+    ],
+    "Alt+Super+Shift+M": [
+      "Restore layout",
+      "恢复布局"
+    ],
+    "Super+Tab": [
+      "Next app",
+      "下一个应用"
+    ],
+    "Super+Shift+Tab": [
+      "Previous app",
+      "上一个应用"
+    ],
+    "Super+Space": [
+      "Search or cancel switch",
+      "搜索或取消切换"
+    ],
+    "Super+Escape": [
+      "System menu or cancel",
+      "系统菜单或取消"
+    ],
+    "Alt+G": [
+      "Open Ghostty",
+      "打开 Ghostty"
+    ],
+    "Ctrl+C": [
+      "Copy path or URL",
+      "复制路径或网址"
+    ],
+    "Super+Ctrl+C": [
+      "Clipboard history",
+      "剪贴板历史"
+    ],
+    "Alt+Super+V": [
+      "Paste plain text",
+      "粘贴纯文本"
+    ],
+    "Ctrl+S": [
+      "Take screenshot",
+      "截屏"
+    ],
+    "Super+Ctrl+T": [
+      "Translate selected text",
+      "翻译选中文字"
+    ],
+    "Ctrl+T": [
+      "Recognize screen text",
+      "识别屏幕文字"
+    ],
+    "Ctrl+Super+A": [
+      "Open AI chat",
+      "打开 AI 对话"
+    ],
+    "Alt+W": [
+      "Open WeChat",
+      "打开微信"
+    ],
+    "Super+Alt+N": [
+      "New file from template",
+      "从模板新建文件"
+    ],
+    "Super+Alt+S": [
+      "Switch monitor and input",
+      "切换显示器与输入"
+    ],
+    "Super+Alt+bracketleft": [
+      "Toggle browser sidebar",
+      "切换浏览器侧栏"
+    ],
+    "Alt+Tab": [
+      "Next workspace",
+      "下一工作区"
+    ],
+    "Alt+Shift+Tab": [
+      "Previous workspace",
+      "上一工作区"
+    ]
+  }
+}

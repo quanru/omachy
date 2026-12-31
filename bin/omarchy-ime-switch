@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Serialize toggles. Only restart an unreachable controller, never a healthy
+# one with no focused text field. No keystrokes or text are logged.
+set -eu
+exec 9>"${XDG_RUNTIME_DIR:?}/omarchy-ime-switch.lock"
+flock -w 1 9 || exit 0
+remote() { timeout 1 fcitx5-remote --check "$@"; }
+recover() {
+    systemctl --user restart omarchy-fcitx5.service
+    for _ in {1..30}; do
+        if remote >/dev/null 2>&1; then
+            remote -s pinyin && [[ $(remote -n) == pinyin ]] && return 0
+        fi
+        sleep .1
+    done
+    notify-send 'Fcitx5' 'Click a text field and press Ctrl+Space to retry.' || :
+    return 1
+}
+if [[ ${1:-} == --recover ]]; then recover; exit; fi
+if ! current=$(remote -n); then recover; exit; fi
+case "$current" in
+    keyboard-us) target=pinyin ;;
+    pinyin) target=keyboard-us ;;
+    *) timeout 2 omarchy-input-method cycle; exit ;;
+esac
+if remote -s "$target" && [[ $(remote -n) == "$target" ]]; then exit 0; fi
+if ! remote >/dev/null; then recover; exit; fi
+# Focus may have moved while the key was being handled.
+if [[ -z $(remote -n) ]]; then timeout 2 omarchy-input-method cycle; exit; fi
+if [[ $(remote -n) != "$target" ]]; then
+    notify-send 'Fcitx5' 'Input method switch failed. Run omarchy-ime-switch --recover.' || :
+    exit 1
+fi

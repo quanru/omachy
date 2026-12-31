@@ -1,0 +1,29 @@
+#!/usr/bin/python3
+"""Ask Fcitx first. Never retry an action with an unknown outcome."""
+import os
+import re
+import socket
+import subprocess
+import sys
+
+action, address, *flags = sys.argv[1:]
+if not re.fullmatch(r"[a-z]", action) or not re.fullmatch(r"0x[0-9a-fA-F]+", address):
+    sys.exit(2)
+focus = "local w=hl.get_active_window();return w and w.address"
+if subprocess.check_output(["hyprctl", "repl", focus], text=True).strip() != address:
+    sys.exit()
+with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as client:
+    client.bind("")
+    client.settimeout(.24)
+    try:
+        client.connect(os.environ["XDG_RUNTIME_DIR"] + "/fcitx-editkeys.sock")
+        client.send((action.upper() if flags else action).encode())
+        if client.recv(1) == b"1":
+            sys.exit()
+    except TimeoutError:
+        sys.exit()
+    except OSError:
+        pass
+
+subprocess.run(["hyprctl", "-q", "eval",
+                f'require("hypr.mac-edit")("{action}","{address}")'], check=True)

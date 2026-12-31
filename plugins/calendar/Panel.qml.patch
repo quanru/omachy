@@ -1,0 +1,102 @@
+--- Panel.qml
++++ Panel.qml
+@@ -3,6 +3,7 @@
+ import qs.Commons as Commons
+ import qs.Ui
+ import "Model.js" as Model
++import "Calendar.js" as Calendar
+ 
+ // The clock's calendar popup: a month grid with ISO week numbers, built to
+ // sit beside the weather panel — same hero-over-detail composition, same
+@@ -16,7 +17,7 @@
+ // anchor against.
+ Panel {
+   id: root
+-  moduleName: "omarchy.clock"
++  moduleName: "macdesk.calendar"
+   ipcTarget: "omarchy.clock"
+   manageIpc: false
+ 
+@@ -89,7 +90,7 @@
+   readonly property string contentFontFamily: bar ? bar.fontFamily : Style.font.family
+ 
+   readonly property int cellWidth: Style.space(52)
+-  readonly property int cellHeight: Style.space(34)
++  readonly property int cellHeight: Style.space(43)
+   readonly property int cellSpacing: Style.space(2)
+   readonly property int weekColumnWidth: Style.space(32)
+   readonly property int gutterWidth: Style.space(14)
+@@ -648,7 +649,10 @@
+                 model: root.weeks
+ 
+                 Row {
++                  id: weekRow
+                   required property var modelData
++                  readonly property var notes: modelData.days.map(day => Calendar.details(day.key))
++                  readonly property bool labeled: notes.some(note => note.label.length > 0)
+                   spacing: root.cellSpacing
+ 
+                   Text {
+@@ -674,25 +678,49 @@
+                     Rectangle {
+                       required property var modelData
+ 
++                      id: dayTile
++                      required property int index
++                      readonly property var info: weekRow.notes[index]
++                      readonly property bool dark: root.contentForeground.hslLightness > 0.5
++                      readonly property color festive: dark ? "#ffada0" : "#b5382d"
++                      readonly property color term: dark ? "#81dccc" : "#04756c"
++                      readonly property color marker: info.badge === "班"
++                          ? (dark ? "#afc6ff" : "#375a9d") : festive
+                       width: root.cellWidth
+                       height: root.cellHeight
+-                      radius: Style.cornerRadius
+-                      // Today is outlined, not filled: a lit-up block shouts
+-                      // over a grid this quiet.
+-                      color: "transparent"
+-                      border.width: modelData.today ? Style.spacing.hairline : 0
+-                      border.color: Style.normalBorderFor(root.contentForeground, Commons.Color.accent)
++                      radius: Style.space(9)
++                      opacity: modelData.inMonth ? 1 : (info.label || info.badge ? 0.76 : 0.48)
++                      color: modelData.today ? Qt.alpha(Commons.Color.accent, 0.12)
++                          : info.badge ? Qt.alpha(marker, 0.075) : "transparent"
++                      border.width: modelData.today ? 1 : 0
++                      border.color: Commons.Color.accent
+ 
+                       Text {
+-                        textFormat: Text.PlainText
+-                        anchors.centerIn: parent
+-                        text: Commons.I18n.formatNumber(modelData.day)
+-                        color: modelData.inMonth
+-                          ? (modelData.weekend ? Qt.darker(root.contentForeground, 1.45) : root.contentForeground)
+-                          : Qt.darker(root.contentForeground, 2.2)
++                        anchors.horizontalCenter: parent.horizontalCenter
++                        anchors.verticalCenter: parent.verticalCenter
++                        anchors.verticalCenterOffset: weekRow.labeled ? -Style.space(7) : 0
++                        text: Commons.I18n.formatNumber(dayTile.modelData.day)
++                        color: dayTile.info.festive ? dayTile.festive : root.contentForeground
+                         font.family: root.contentFontFamily
+                         font.pixelSize: Style.font.body
+-                        font.bold: modelData.today
++                        font.bold: dayTile.modelData.today
++                      }
++                      Text {
++                        anchors.top: parent.top
++                        anchors.right: parent.right
++                        anchors.margins: Style.space(3)
++                        text: dayTile.info.badge
++                        font.pixelSize: Style.space(10)
++                        color: dayTile.marker
++                        font.bold: true
++                      }
++                      Text {
++                        anchors.horizontalCenter: parent.horizontalCenter
++                        anchors.bottom: parent.bottom
++                        anchors.bottomMargin: Style.space(4)
++                        text: dayTile.info.label
++                        font.pixelSize: Style.space(text.length > 5 ? 8 : text.length > 4 ? 9 : 11)
++                        color: dayTile.info.festive ? dayTile.festive : dayTile.term
+                       }
+                     }
+                   }

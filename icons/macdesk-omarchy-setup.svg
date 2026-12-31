@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="case" x2="0" y2="1">
+      <stop stop-color="#f5f8ff"/><stop offset=".52" stop-color="#cbd2df"/><stop offset="1" stop-color="#909baa"/>
+    </linearGradient>
+    <linearGradient id="steel" x1=".16" y1="0" x2=".68" y2="1">
+      <stop stop-color="#fff"/><stop offset=".42" stop-color="#e3e9f0"/><stop offset=".7" stop-color="#aab6c6"/><stop offset="1" stop-color="#edf2f7"/>
+    </linearGradient>
+    <linearGradient id="rim" x2="0" y2="1">
+      <stop stop-color="#687283"/><stop offset="1" stop-color="#fff"/>
+    </linearGradient>
+    <radialGradient id="well">
+      <stop stop-color="#70869e"/><stop offset=".8" stop-color="#344051"/><stop offset="1" stop-color="#171f2a"/>
+    </radialGradient>
+    <g id="wheel" fill="none" stroke="currentColor">
+      <circle cx="64" cy="64" r="32" stroke-width="10"/>
+      <circle cx="64" cy="64" r="39" stroke-width="7" stroke-dasharray="7.15 8.165" transform="rotate(-5.25 64 64)"/>
+      <path d="M64 64V33M64 64L37.15 79.5M64 64l26.85 15.5" stroke-width="9"/>
+      <circle cx="64" cy="64" r="11" stroke-width="8"/>
+    </g>
+    <path id="spokes" d="M64 64V33M64 64L37.15 79.5M64 64l26.85 15.5" fill="none" stroke-width="9"/>
+  </defs>
+  <rect width="128" height="128" rx="27" fill="url(#case)"/>
+  <circle cx="64" cy="64" r="52" fill="url(#rim)"/>
+  <circle cx="64" cy="64" r="49" fill="url(#well)"/>
+  <circle cx="64" cy="64" r="46" fill="none" stroke="#9ca9bb" stroke-width="4" stroke-dasharray="1.5 3.016"/>
+  <use xlink:href="#wheel" y="2" color="#101826"/>
+  <g fill="none" stroke="url(#steel)">
+    <circle cx="64" cy="64" r="39" stroke-width="7" stroke-dasharray="7.15 8.165" transform="rotate(-5.25 64 64)"/>
+    <circle cx="64" cy="64" r="32" stroke-width="10"/>
+  </g>
+  <use xlink:href="#spokes" stroke="url(#steel)"/>
+  <circle cx="64" cy="64" r="15" fill="url(#steel)"/>
+  <circle cx="64" cy="64" r="8" fill="url(#well)"/>
+  <circle cx="64" cy="64" r="5" fill="url(#case)"/>
+</svg>

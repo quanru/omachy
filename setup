@@ -1,0 +1,21 @@
+#!/bin/bash
+set -euo pipefail
+cd -- "$(dirname -- "$0")"
+if [[ ${1:-} == --recover-desktop || ${1:-} == --repair-desktop ]]; then
+  [[ $# == 1 ]] || exit 2
+  if [[ $1 == --recover-desktop ]]; then
+    /usr/bin/python3 -B -c 'from lifecycle import dependencies; dependencies()'
+    ./setup --rehearse
+    ./setup --install --disable ai-chat
+    omarchy-icons-set WhiteSur
+  else
+    ./setup --rehearse
+    ./setup --update
+  fi
+  exec /usr/bin/python3 -B recovery.py
+fi
+if [[ ${1:-} == --pinyin ]]; then
+  shift
+  exec /usr/bin/python3 -B fcitx/pinyin.py "$@"
+fi
+exec /usr/bin/python3 -B install.py "$@"

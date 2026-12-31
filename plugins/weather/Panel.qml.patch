@@ -1,0 +1,169 @@
+--- Panel.qml
++++ Panel.qml
+@@ -9,7 +9,7 @@
+ 
+ Panel {
+   id: root
+-  moduleName: "omarchy.weather"
++  moduleName: "macdesk.weather"
+   ipcTarget: "omarchy.weather"
+   manageIpc: false
+ 
+@@ -64,6 +64,14 @@
+   property string reportQuery: ""
+   property string forecastRequestQuery: ""
+   property var dailyForecastReport: null
++  // Keep the pinned place in the bar while comparing nearby forecasts.
++  property int preview: -1
++  property var comparisons: []
++  readonly property var places: setting("places", [])
++  readonly property var previewReport: preview >= 0 ? comparisons[preview] : null
++  readonly property string previewName: previewReport ? places[preview].name : ""
++  onOpenedChanged: if (!opened) preview = -1
++  onPlacesChanged: { preview = -1; comparisons = [] }
+ 
+   // Configured location, read from the weather.json state file (owned by
+   // omarchy-weather-location). The watch makes hand edits take effect live.
+@@ -87,6 +95,8 @@
+   // editor remains open with a spinner, so stale data is never presented
+   // under the newly configured location label.
+   onLocationQueryChanged: {
++    preview = -1
++    comparisons = []
+     if (savingLocation) savingLocationQueryStarted = true
+     forecastRetries = 0
+     dailyForecastRetries = 0
+@@ -95,6 +105,10 @@
+     Qt.callLater(refresh)
+   }
+ 
++  property FileView centerForecast: FileView {
++    path: Quickshell.env("HOME") + "/.local/state/omarchy/settings/center-weather.json"
++    printErrors: false
++  }
+   property FileView locationFile: FileView {
+     path: Quickshell.env("HOME") + "/.local/state/omarchy/settings/weather.json"
+     watchChanges: true
+@@ -134,7 +148,7 @@
+   readonly property bool hasConfiguredCoordinates: !isNaN(parseFloat(String(configuredLocationState.latitude))) && !isNaN(parseFloat(String(configuredLocationState.longitude)))
+   readonly property bool hasCoordinates: !isNaN(parseFloat(String(locationState.latitude))) && !isNaN(parseFloat(String(locationState.longitude)))
+   readonly property var openMeteoCurrent: Model.openMeteoCurrentCondition(dailyForecastReport)
+-  readonly property var current: (hasCoordinates && openMeteoCurrent) ? openMeteoCurrent : ((report && report.current_condition && report.current_condition[0]) ? report.current_condition[0] : openMeteoCurrent)
++  readonly property var current: previewReport ? Model.openMeteoCurrentCondition(previewReport) : (hasCoordinates && openMeteoCurrent) ? openMeteoCurrent : ((report && report.current_condition && report.current_condition[0]) ? report.current_condition[0] : openMeteoCurrent)
+   readonly property var areaInfo: (report && reportQuery === locationQuery && report.nearest_area && report.nearest_area[0]) ? report.nearest_area[0] : null
+   readonly property var forecastDays: buildForecastDays()
+   readonly property string reportCountry: areaInfo && areaInfo.country && areaInfo.country[0] ? areaInfo.country[0].value : ""
+@@ -150,7 +164,7 @@
+   // Auto-refresh interval in minutes; clamped to a sane minimum.
+   readonly property int refreshMinutes: Math.max(1, parseInt(setting("refreshMinutes", 15), 10) || 15)
+ 
+-  readonly property string reportLocation:  configuredLocation || (autoLocation ? detectedLocationState.name : "") || (areaInfo && areaInfo.areaName && areaInfo.areaName[0] ? areaInfo.areaName[0].value : "")
++  readonly property string reportLocation:  previewName || configuredLocation || (autoLocation ? detectedLocationState.name : "") || (areaInfo && areaInfo.areaName && areaInfo.areaName[0] ? areaInfo.areaName[0].value : "")
+   readonly property string reportTempNum:   current ? displayNumber(useImperial ? current.temp_F : current.temp_C) : ""
+   readonly property string tempUnit:        "°" + (useImperial ? "F" : "C")
+   readonly property string reportFeels:     current ? formatTemp(useImperial ? current.FeelsLikeF : current.FeelsLikeC) : ""
+@@ -199,9 +213,14 @@
+     }
+     if (isNaN(lat) || isNaN(lon)) return
+ 
++    // Fetch the saved places in one request and preserve the configured primary.
++    const batch = places.length > 1 && places[0].latitude === lat && places[0].longitude === lon
++    const latitudes = batch ? places.map(p => p.latitude).join(",") : String(lat)
++    const longitudes = batch ? places.map(p => p.longitude).join(",") : String(lon)
+     var url = "https://api.open-meteo.com/v1/forecast"
+-      + "?latitude=" + encodeURIComponent(String(lat))
+-      + "&longitude=" + encodeURIComponent(String(lon))
++      + "?latitude=" + latitudes
++      + "&longitude=" + longitudes
++      + "&hourly=temperature_2m,weather_code,is_day"
+       + "&daily=weather_code,temperature_2m_max,temperature_2m_min"
+       + "&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code,is_day"
+       + "&forecast_days=4"
+@@ -219,6 +238,7 @@
+   }
+ 
+   function startEditingLocation() {
++    preview = -1
+     editingLocation = true
+     savingLocation = false
+     savingLocationQueryStarted = false
+@@ -320,7 +340,7 @@
+   }
+ 
+   function buildForecastDays() {
+-    return Model.buildForecastDays(report, dailyForecastReport, Qt.formatDate(new Date(), "yyyy-MM-dd"))
++    return Model.buildForecastDays(previewReport ? null : report, previewReport || dailyForecastReport, Qt.formatDate(new Date(), "yyyy-MM-dd"))
+   }
+ 
+   function openMeteoForecastDays() {
+@@ -455,10 +475,25 @@
+         }
+         try {
+           var parsed = JSON.parse(raw)
++          if (Array.isArray(parsed)) {
++            if (parsed.length !== root.places.length) return
++            root.comparisons = parsed
++            parsed = parsed[0]
++          }
+           var parsedCurrent = Model.openMeteoCurrentCondition(parsed)
+           root.dailyForecastReport = parsed
+           root.label = Model.currentIcon(parsedCurrent, root.label)
+           root.dailyForecastRetries = 0
++          if (parsed.current && parsed.hourly) {
++            const h = parsed.hourly
++            const idx = h.time.findIndex(t => t.slice(0,13) === parsed.current.time.slice(0,13))
++            const hours = []
++            for (let i = idx; i >= 0 && i < idx + 6 && i < h.time.length; ++i)
++              hours.push({hour: h.time[i].slice(11,13), temp: Math.round(h.temperature_2m[i]),
++                          icon: Model.iconForOpenMeteoCode(h.weather_code[i], !h.is_day[i])})
++            root.centerForecast.setText(JSON.stringify({ts: Date.now(), name: root.locationState.name,
++              temperature: Math.round(parsed.current.temperature_2m), icon: root.label, hours: hours}))
++          }
+           if (Model.weatherResponseCompletesSave(root.hasConfiguredCoordinates, "open-meteo"))
+             root.finishSavingLocation()
+         } catch (e) {
+@@ -595,6 +630,35 @@
+           width: weatherScroll.width
+           spacing: Style.space(14)
+ 
++      Row {
++        visible: !root.editingLocation && root.comparisons.length > 1
++        width: parent.width
++        spacing: Style.space(6)
++        Repeater {
++          model: root.comparisons
++          delegate: Rectangle {
++            required property int index
++            required property var modelData
++            readonly property var reading: Model.openMeteoCurrentCondition(modelData)
++            readonly property bool active: index === Math.max(0, root.preview)
++            width: (parent.width - parent.spacing * (root.comparisons.length - 1)) / root.comparisons.length
++            height: Style.space(36)
++            radius: Style.space(10)
++            color: Qt.alpha(root.bar.foreground, active ? 0.15 : hover.hovered ? 0.10 : 0.045)
++            Text {
++              anchors.centerIn: parent
++              text: (root.places[parent.index]?.name || "") + "   " + (parent.reading ?
++                  root.formatTemp(root.useImperial ? parent.reading.temp_F : parent.reading.temp_C) : "—")
++              font.pixelSize: Style.space(13)
++              font.bold: parent.active
++              color: root.bar.foreground
++            }
++            HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
++            TapHandler { onTapped: root.preview = parent.index === 0 ? -1 : parent.index }
++          }
++        }
++      }
++
+       // ---- Hero row: big icon + temp on the left; location and stats stacked on the right.
+       Item {
+         width: parent.width
+@@ -612,7 +676,7 @@
+             textFormat: Text.PlainText
+             anchors.verticalCenter: parent.verticalCenter
+             anchors.verticalCenterOffset: 5
+-            text: root.label || "—"
++            text: root.previewReport ? Model.currentIcon(root.current, "—") : root.label || "—"
+             color: root.bar.foreground
+             font.family: root.bar.fontFamily
+             // Decorative condition emoji; intentionally larger than the

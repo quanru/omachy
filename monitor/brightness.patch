@@ -1,0 +1,20 @@
+--- Panel.qml
++++ Panel.qml
+@@ -406,7 +406,7 @@
+     }
+ 
+     root.brightnessSetQueued = false
+-    setBrightnessProc.command = ["omarchy-brightness-display", "--no-osd", "--monitor", name, percent + "%"]
++    setBrightnessProc.command = [Quickshell.env("HOME") + "/.config/omarchy/plugins/macdesk.monitor/set-brightness", name, String(percent)]
+     setBrightnessProc.running = true
+   }
+ 
+@@ -832,7 +832,7 @@
+     id: button
+     anchors.fill: parent
+     bar: root.bar
+-    text: Quickshell.screens.length > 1 ? "󰍺" : "󰍹"
++    text: "☀"
+     onPressed: function(b) { root.toggle() }
+     onWheelMoved: function(delta) {
+       if (!root.brightnessAvailable) return

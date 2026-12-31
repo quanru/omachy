@@ -1,0 +1,193 @@
+diff --git i/src/ui/classic/waylandinputwindow.cpp w/src/ui/classic/waylandinputwindow.cpp
+index 095b76f..b9586c4 100644
+--- i/src/ui/classic/waylandinputwindow.cpp
++++ w/src/ui/classic/waylandinputwindow.cpp
+@@ -19,7 +19,8 @@
+ #include "ext_background_effect_manager_v1.h"
+ #include "inputwindow.h"
+ #include "theme.h"
+-#include "waylandcandidatemenu.h"
++#include "candidatemenu.h"
++#include <algorithm>
+ #include "waylandim_public.h"
+ #include "waylandui.h"
+ #include "waylandwindow.h"
+@@ -42,8 +43,7 @@ namespace fcitx::classicui {
+ WaylandInputWindow::WaylandInputWindow(WaylandUI *ui)
+     : InputWindow(ui->parent()), ui_(ui), window_(ui->newWindow()) {
+     window_->createWindow();
+-    candidateMenu_ = std::make_unique<WaylandCandidateMenu>(ui_, window_.get());
+-    candidateMenu_->hidden().connect([this]() { clearCandidateMenu(); });
++    candidateMenu_ = std::make_unique<CandidateMenu>(parent_);
+     window_->repaint().connect([this]() {
+         if (auto *ic = repaintIC_.get()) {
+             if (ic->hasFocus()) {
+@@ -63,23 +63,21 @@ WaylandInputWindow::WaylandInputWindow(WaylandUI *ui)
+                     showCandidateMenu(idx, candidateRegions_[idx]);
+                 }
+             } else if (button == BTN_LEFT) {
+-                clearCandidateMenu();
+-                click(x, y);
++                selectAt(x, y);
+             }
+         });
+     window_->hover().connect([this](int x, int y) {
+-        if (hover(x, y)) {
++        if (candidateMenu_->visible() ? candidateMenu_->hover(x - menuX_, y - panelHeight_) : hover(x, y)) {
+             repaint();
+         }
+     });
+     window_->leave().connect([this]() {
+-        if (hover(-1, -1)) {
++        if (candidateMenu_->visible() ? candidateMenu_->hover(-1, -1) : hover(-1, -1)) {
+             repaint();
+         }
+     });
+     window_->touchDown().connect([this](int x, int y) {
+-        clearCandidateMenu();
+-        click(x, y);
++        selectAt(x, y);
+     });
+     window_->touchUp().connect([](int, int) {
+         // do nothing
+@@ -124,7 +122,6 @@ void WaylandInputWindow::setBlurManager(
+     std::shared_ptr<wayland::ExtBackgroundEffectManagerV1> blur) {
+     blurManager_ = std::move(blur);
+     updateBlur();
+-    candidateMenu_->setBlurManager(blurManager_);
+ }
+ 
+ void WaylandInputWindow::updateBlur() {
+@@ -164,11 +161,10 @@ void WaylandInputWindow::updateBlur() {
+ 
+ void WaylandInputWindow::updateScale() {
+     window_->updateScale();
+-    candidateMenu_->updateScale();
+ }
+ 
+ bool WaylandInputWindow::setMenuCandidateIndex(int index) {
+-    if (InputWindow::setMenuCandidateIndex(index)) {
++    if (InputWindow::setMenuCandidateIndex(index) || visible()) {
+         repaint();
+         return true;
+     }
+@@ -176,15 +172,41 @@ bool WaylandInputWindow::setMenuCandidateIndex(int index) {
+ }
+ 
+ void WaylandInputWindow::clearCandidateMenu() {
++    if (!candidateMenu_->visible()) {
++        return;
++    } else {
++        window_->resize(panelWidth_, panelHeight_);
++        updateBlur();
++    }
+     candidateMenu_->clear();
+     setMenuCandidateIndex(-1);
+ }
+ 
++void WaylandInputWindow::selectAt(int x, int y) {
++    if (candidateMenu_->visible() && y >= panelHeight_) {
++        auto action = candidateMenu_->selectionAt(x - menuX_, y - panelHeight_);
++        clearCandidateMenu();
++        if (action) {
++            action->activate();
++        }
++        return;
++    }
++    clearCandidateMenu();
++    click(x, y);
++}
++
+ bool WaylandInputWindow::showCandidateMenu(size_t candidateIndex,
+                                            const Rect &anchor) {
+-    if (!candidateMenu_->show(inputContext_.get(), candidateIndex, anchor)) {
++    if (!candidateMenu_->show(inputContext_.get(), candidateIndex)) {
+         return false;
+     }
++    // Keep drawing and pointer coordinates on the same IME surface.
++    panelWidth_ = window_->width();
++    panelHeight_ = window_->height();
++    const int width = std::max(panelWidth_, candidateMenu_->width());
++    menuX_ = std::clamp(anchor.left(), 0, width - candidateMenu_->width());
++    window_->resize(width, panelHeight_ + candidateMenu_->height());
++    updateBlur();
+     setMenuCandidateIndex(static_cast<int>(candidateIndex));
+     return true;
+ }
+@@ -215,7 +237,6 @@ void WaylandInputWindow::update(fcitx::InputContext *ic) {
+         panelSurface_.reset();
+         panelSurfaceV2_.reset();
+         blur_.reset();
+-        candidateMenu_->destroyWindow();
+         window_->destroyWindow();
+         return;
+     }
+@@ -225,10 +246,8 @@ void WaylandInputWindow::update(fcitx::InputContext *ic) {
+     CLASSICUI_DEBUG()
+         << "Wayland Input Window is visible, ensure surface is created.";
+     initPanel();
+-    candidateMenu_->createWindow();
+     if (ic->frontendName() == "wayland_v2") {
+         if (!panelSurfaceV2_ || ic != v2IC_.get()) {
+-            candidateMenu_->resetSubsurface();
+             auto *waylandim = ui_->parent()->waylandim();
+             if (!waylandim) {
+                 CLASSICUI_ERROR()
+@@ -285,11 +304,21 @@ void WaylandInputWindow::repaint() {
+             cairo_get_target(c),
+             window_->bufferScale() / WaylandWindow::ScaleDominatorF,
+             window_->bufferScale() / WaylandWindow::ScaleDominatorF);
+-        paint(c,
+-              surfaceWidth * WaylandWindow::ScaleDominatorF /
+-                  window_->bufferScale(),
+-              surfaceHeight * WaylandWindow::ScaleDominatorF /
+-                  window_->bufferScale());
++        if (candidateMenu_->visible()) {
++            cairo_set_operator(c, CAIRO_OPERATOR_CLEAR);
++            cairo_paint(c);
++            cairo_set_operator(c, CAIRO_OPERATOR_OVER);
++            cairo_save(c);
++            paint(c, panelWidth_, panelHeight_);
++            cairo_restore(c);
++            cairo_translate(c, menuX_, panelHeight_);
++            cairo_rectangle(c, 0, 0, candidateMenu_->width(), candidateMenu_->height());
++            cairo_clip(c);
++            candidateMenu_->paint(c, candidateMenu_->width(), candidateMenu_->height());
++        } else {
++            paint(c, surfaceWidth * WaylandWindow::ScaleDominatorF / window_->bufferScale(),
++                  surfaceHeight * WaylandWindow::ScaleDominatorF / window_->bufferScale());
++        }
+         cairo_destroy(c);
+         window_->render();
+     }
+diff --git i/src/ui/classic/waylandinputwindow.h w/src/ui/classic/waylandinputwindow.h
+index 907e840..ef150ae 100644
+--- i/src/ui/classic/waylandinputwindow.h
++++ w/src/ui/classic/waylandinputwindow.h
+@@ -23,7 +23,7 @@ namespace fcitx::classicui {
+ 
+ class WaylandUI;
+ class WaylandWindow;
+-class WaylandCandidateMenu;
++class CandidateMenu;
+ 
+ class WaylandInputWindow : public InputWindow {
+ public:
+@@ -45,6 +45,8 @@ private:
+     bool showCandidateMenu(size_t candidateIndex, const Rect &anchor);
+     void clearCandidateMenu();
+     void updateBlur();
++    void selectAt(int x, int y);
++    int panelWidth_ = 0, panelHeight_ = 0, menuX_ = 0;
+ 
+     WaylandUI *ui_;
+     wl_fixed_t scroll_ = 0;
+@@ -52,7 +54,7 @@ private:
+     TrackableObjectReference<InputContext> v2IC_;
+     std::unique_ptr<wayland::ZwpInputPopupSurfaceV2> panelSurfaceV2_;
+     std::unique_ptr<WaylandWindow> window_;
+-    std::unique_ptr<WaylandCandidateMenu> candidateMenu_;
++    std::unique_ptr<CandidateMenu> candidateMenu_;
+     TrackableObjectReference<InputContext> repaintIC_;
+     std::shared_ptr<wayland::ExtBackgroundEffectManagerV1> blurManager_;
+     std::unique_ptr<wayland::ExtBackgroundEffectSurfaceV1> blur_;
