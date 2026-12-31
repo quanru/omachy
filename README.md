@@ -42,7 +42,7 @@ The Dock, command palette, overview, app grid, clipboard, switcher and notificat
 ### 1. Preview the changes
 
 ```sh
-git clone https://github.com/quanru/omarchy-mac-desktop.git omachy
+git clone https://github.com/quanru/omachy.git
 cd omachy
 ./setup --list
 ./setup --check

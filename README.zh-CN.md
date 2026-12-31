@@ -42,7 +42,7 @@ Mac 键盘上的 **Command** 对应 **Super**，**Option** 对应 **Alt**。普�
 ### 1. 先预览和演练
 
 ```sh
-git clone https://github.com/quanru/omarchy-mac-desktop.git omachy
+git clone https://github.com/quanru/omachy.git
 cd omachy
 ./setup --list
 ./setup --check
